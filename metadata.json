@@ -1,0 +1,6 @@
+{
+  "name": "INGRAIN HelpDesk",
+  "description": "Enterprise-grade employee support and ticketing portal for Ingrain Architects.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
