@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bgGrad512" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#263238" />
+      <stop offset="100%" stop-color="#151B1E" />
+    </linearGradient>
+    <linearGradient id="accentGrad512" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FF6B00" />
+      <stop offset="100%" stop-color="#FF8533" />
+    </linearGradient>
+  </defs>
+  <!-- Background -->
+  <rect width="512" height="512" rx="96" fill="url(#bgGrad512)" />
+  <!-- Architectural drafting grid accents -->
+  <path d="M 64 256 L 448 256 M 256 64 L 256 448" stroke="#37474F" stroke-width="2" stroke-dasharray="8 8" />
+  <circle cx="256" cy="256" r="160" fill="none" stroke="#37474F" stroke-width="2" opacity="0.4" />
+  
+  <!-- Ingrain Geometric Emblem -->
+  <rect x="136" y="136" width="240" height="240" rx="36" fill="#1E262B" stroke="#455A64" stroke-width="4" />
+  <!-- Vibrant Orange Architectural Beams & Monogram -->
+  <path d="M 172 176 L 340 176 L 340 212 L 172 212 Z" fill="url(#accentGrad512)" />
+  <path d="M 238 212 L 274 212 L 274 300 L 238 300 Z" fill="#FFFFFF" />
+  <path d="M 172 300 L 340 300 L 340 336 L 172 336 Z" fill="url(#accentGrad512)" />
+  <circle cx="340" cy="176" r="8" fill="#FF6B00" />
+</svg>

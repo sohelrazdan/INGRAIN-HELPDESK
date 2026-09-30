@@ -53,7 +53,7 @@ export const KnowledgeBasePage: React.FC<KnowledgeBasePageProps> = ({
       const q = searchQuery.toLowerCase();
       const match = 
         art.title.toLowerCase().includes(q) ||
-        art.excerpt.toLowerCase().includes(q) ||
+        (art.excerpt && art.excerpt.toLowerCase().includes(q)) ||
         art.content.toLowerCase().includes(q) ||
         art.tags.some(t => t.toLowerCase().includes(q));
       if (!match) return false;

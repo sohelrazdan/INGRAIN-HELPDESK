@@ -25,7 +25,9 @@ export const MyTicketsPage: React.FC<MyTicketsPageProps> = ({
   onSelectTicket,
   onRaiseTicket
 }) => {
-  const { tickets, currentUser, departments } = useHelpDesk();
+  const { tickets, accessibleTickets, currentUser, departments } = useHelpDesk();
+
+  if (!currentUser) return null;
 
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('All');
@@ -33,10 +35,8 @@ export const MyTicketsPage: React.FC<MyTicketsPageProps> = ({
   const [priorityFilter, setPriorityFilter] = useState<string>('All');
   const [viewMode, setViewMode] = useState<'table' | 'cards'>('table');
 
-  // Filter scoped to employee if role is employee, or all if agent/admin
-  const baseTickets = currentUser.role === 'employee' 
-    ? tickets.filter(t => t.employeeId === currentUser.id)
-    : tickets;
+  // Filter scoped based on Role-Based Access Control
+  const baseTickets = accessibleTickets;
 
   const filteredTickets = baseTickets.filter(ticket => {
     // Search filter
@@ -78,12 +78,12 @@ export const MyTicketsPage: React.FC<MyTicketsPageProps> = ({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
         <div>
           <h1 className="text-xl sm:text-2xl font-bold text-[#263238] dark:text-white tracking-tight">
-            {currentUser.role === 'employee' ? 'My Support Requests' : 'Central Ticket Registry'}
+            {currentUser.role === 'Employee' ? 'My Support Requests' : 'Central Ticket Registry'}
           </h1>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            {currentUser.role === 'employee'
+            {currentUser.role === 'Employee'
               ? 'Track real-time status, agent responses, and resolution history.'
-              : 'Enterprise queue monitoring across all five support departments.'}
+              : 'Enterprise queue monitoring across IT, HR, Admin, and Finance support departments.'}
           </p>
         </div>
 

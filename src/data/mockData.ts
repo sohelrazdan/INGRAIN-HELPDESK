@@ -1,4 +1,15 @@
-import { User, Ticket, KnowledgeArticle, AppNotification, DepartmentSummary } from '../types';
+import { 
+  User, 
+  Ticket, 
+  KnowledgeArticle, 
+  AppNotification, 
+  DepartmentSummary, 
+  FAQSuggestion, 
+  SearchHistoryEntry, 
+  ResourcePermissionMatrix, 
+  AppRole 
+} from '../types';
+import { INITIAL_DATABASE_USERS } from '../lib/authService';
 
 export const INITIAL_DEPARTMENTS: DepartmentSummary[] = [
   {
@@ -60,107 +71,7 @@ export const INITIAL_DEPARTMENTS: DepartmentSummary[] = [
   }
 ];
 
-export const INITIAL_USERS: User[] = [
-  {
-    id: 'usr_emp_01',
-    name: 'Ananya Rao',
-    email: 'ananya.rao@ingrainarchitects.com',
-    department: 'Architecture',
-    role: 'employee',
-    employeeCode: 'ING-EMP-104',
-    designation: 'Senior Project Architect',
-    phone: '+91 98201 44521',
-    location: 'Mumbai Studio (Floor 4)'
-  },
-  {
-    id: 'usr_emp_02',
-    name: 'Sameer Joshi',
-    email: 'sameer.joshi@ingrainarchitects.com',
-    department: 'Architecture',
-    role: 'employee',
-    employeeCode: 'ING-EMP-182',
-    designation: 'Architect & Computational Designer',
-    phone: '+91 98402 11209',
-    location: 'Mumbai Studio (Floor 3)'
-  },
-  {
-    id: 'usr_it_sohel',
-    name: 'Sohel Shaikh',
-    email: 'sohel.shaikh@ingrainarchitects.com',
-    department: 'IT Support',
-    role: 'agent',
-    employeeCode: 'ING-IT-001',
-    designation: 'Lead IT Systems Specialist',
-    phone: '+91 98112 33490',
-    location: 'IT Operations Lab'
-  },
-  {
-    id: 'usr_adm_keshav',
-    name: 'Keshav Ramane',
-    email: 'keshav.ramane@ingrainarchitects.com',
-    department: 'Admin Support',
-    role: 'agent',
-    employeeCode: 'ING-ADM-001',
-    designation: 'Lead Facilities & Studio Admin',
-    phone: '+91 99201 88203',
-    location: 'Studio Facilities Desk'
-  },
-  {
-    id: 'usr_hr_nivas',
-    name: 'Nivas Camalavarttane',
-    email: 'nivas.c@ingrainarchitects.com',
-    department: 'HR Support',
-    role: 'agent',
-    employeeCode: 'ING-HR-001',
-    designation: 'Lead HR Operations Partner',
-    phone: '+91 97230 45112',
-    location: 'People Operations Suite'
-  },
-  {
-    id: 'usr_hr_mohini',
-    name: 'Mohini Shingote',
-    email: 'mohini.s@ingrainarchitects.com',
-    department: 'HR Support',
-    role: 'agent',
-    employeeCode: 'ING-HR-002',
-    designation: 'HR Executive & People Operations',
-    phone: '+91 97230 45113',
-    location: 'People Operations Suite'
-  },
-  {
-    id: 'usr_fin_sachin',
-    name: 'Sachin Jachak',
-    email: 'sachin.j@ingrainarchitects.com',
-    department: 'Finance Support',
-    role: 'agent',
-    employeeCode: 'ING-FIN-001',
-    designation: 'Lead Financial Controller',
-    phone: '+91 98334 50221',
-    location: 'Accounts & Finance Suite'
-  },
-  {
-    id: 'usr_fin_parag',
-    name: 'Parag Kurhade',
-    email: 'parag.k@ingrainarchitects.com',
-    department: 'Finance Support',
-    role: 'agent',
-    employeeCode: 'ING-FIN-002',
-    designation: 'Senior Accounts & Expense Executive',
-    phone: '+91 98334 50222',
-    location: 'Accounts & Finance Suite'
-  },
-  {
-    id: 'usr_admin',
-    name: 'Rajesh Verma',
-    email: 'rajesh.verma@ingrainarchitects.com',
-    department: 'Executive Office',
-    role: 'admin',
-    employeeCode: 'ING-DIR-001',
-    designation: 'Director of Practice & Operations',
-    phone: '+91 98200 10001',
-    location: 'Directorate Suite'
-  }
-];
+export const INITIAL_USERS: User[] = INITIAL_DATABASE_USERS;
 
 export const INITIAL_TICKETS: Ticket[] = [
   {
@@ -524,120 +435,478 @@ export const INITIAL_TICKETS: Ticket[] = [
 export const INITIAL_ARTICLES: KnowledgeArticle[] = [
   {
     id: 'kb_01',
-    title: 'Autodesk Revit & BIM Central Model Sync Guidelines',
-    category: 'IT Guides',
-    excerpt: 'Step-by-step best practices for architectural project teams to avoid worksharing corruptions and slow sync times.',
-    content: `### Objective
-All Ingrain project teams working in Revit 2024/2025/2026 must adhere to standard central model synchronization workflows.
+    title: 'How to Reset Your Corporate Password & Unlock Account',
+    question: 'How to reset password?',
+    shortDescription: 'Self-service password reset procedure for workstation, Microsoft 365, and VPN access.',
+    answer: 'Employees can reset forgotten passwords or unfreeze locked accounts directly through the HelpDesk authentication portal or Microsoft 365 Self-Service Password Reset (SSPR). Ensure your new password is at least 8 characters long and contains uppercase, lowercase, numbers, and symbols.',
+    content: `### Password Policy Standards
+Passwords must be updated every 90 days. Avoid using studio project codes or easily guessed dates.
 
-### 1. Worksharing Interval Rules
-- **Do not sync simultaneously**: Always coordinate with team members before initiating 'Synchronize with Central'.
-- **Frequency**: Sync your local model at least twice a day (before lunch at 1:00 PM and before end of day at 6:30 PM).
-- **Compact Central Model**: IT systems run the 'Compact Central Model' utility during Friday evening archive cycles.
+### Security Criteria
+- Minimum 8 characters in length
+- At least one uppercase letter (A-Z)
+- At least one numeral (0-9)
+- At least one special symbol (!@#$%^&*)
 
-### 2. Resolving "Model is Locked" Errors
-1. Open the Ingrain BIM Collaboration Dashboard.
-2. Check if a team member has borrowed elements or left their machine in standby while holding worksets.
-3. If an unreleased workset persists, contact Sohel Shaikh (IT Support) with the Central Model file path.`,
-    tags: ['Revit', 'BIM', 'Worksharing', 'Architecture', 'IT'],
-    views: 342,
-    helpfulCount: 48,
-    updatedAt: '2026-09-20',
-    readTimeMinutes: 4,
+### Troubleshooting
+If your mobile verification code does not arrive within 60 seconds, check your corporate SMS inbox or submit an urgent IT Support ticket to Sohel Shaikh.`,
+    steps: [
+      'Navigate to the login screen and click "Forgot password?"',
+      'Enter your registered User ID / Email address',
+      'Check your secondary recovery email or mobile SMS for the 6-digit verification code',
+      'Input the verification code and define your new secure password',
+      'Click "Update Password" and immediately log in with your new credentials'
+    ],
+    attachments: [
+      {
+        id: 'att_kb_pass_01',
+        name: 'Ingrain_Password_Policy_2026.pdf',
+        size: '142 KB',
+        type: 'application/pdf',
+        uploadedAt: '2026-09-01T09:00:00.000Z',
+        uploadedBy: 'Sohel Shaikh'
+      }
+    ],
+    relatedArticleIds: ['kb_02', 'kb_04'],
+    category: 'General FAQs',
+    tags: ['Password', 'Login', 'Account', 'IT Support', 'Security'],
+    createdBy: 'Sohel Shaikh (IT Support)',
+    updatedDate: '2026-09-25',
+    updatedAt: '2026-09-25',
+    views: 840,
+    helpfulCount: 142,
+    notHelpfulCount: 4,
+    readTimeMinutes: 2,
     featured: true
   },
   {
     id: 'kb_02',
     title: 'Connecting to Ingrain Architects Secure VPN (Remote Work)',
-    category: 'IT Guides',
-    excerpt: 'How to install and authenticate GlobalProtect VPN for accessing studio NAS storage and license servers.',
+    question: 'Laptop VPN not working',
+    shortDescription: 'Troubleshooting guide and connection setup for GlobalProtect SSL VPN.',
+    answer: 'Ingrain Architects operates an enterprise Palo Alto GlobalProtect SSL VPN gateway for remote work. If your VPN drops connection or refuses to connect, ensure you are connected to the correct portal address (vpn.ingrainarchitects.com) and approve the 2FA mobile notification.',
     content: `### Pre-requisites
-- Active Ingrain Architects email credentials (\`@ingrainarchitects.com\`).
-- Ingrain Authenticator 2FA configured on your mobile phone.
+- Active corporate email credentials.
+- Two-Factor Authentication configured on your smartphone.
 
-### Connection Steps
-1. Launch **GlobalProtect** on your company laptop.
-2. Portal Address: \`vpn.ingrainarchitects.com\`.
-3. Enter your network username and password.
-4. Approve the 2FA push notification.
-5. Once connected, your studio mapped network drives (\`Z:\\Projects\` and \`Y:\\Studio_Library\`) will automatically reconnect.`,
-    tags: ['VPN', 'Remote Access', 'Network', 'IT'],
-    views: 520,
-    helpfulCount: 89,
-    updatedAt: '2026-09-15',
+### Resolving Connection Drops
+- When connected via mobile hotspot, packet fragmentation can cause drops. In GlobalProtect Settings, check that the MTU is set to 1350.
+- Ensure your antivirus software allows outbound traffic on ports 443 and 4501.
+- If certificates fail to refresh, contact Sohel Shaikh in IT Support.`,
+    steps: [
+      'Open the GlobalProtect client from the Windows taskbar or macOS menu bar',
+      'Verify the portal address is set to: vpn.ingrainarchitects.com',
+      'Click Connect and enter your corporate email and password',
+      'Acknowledge the 2FA push notification sent to your mobile phone',
+      'Once connected, test network drives by navigating to Z:\\Projects in File Explorer'
+    ],
+    attachments: [
+      {
+        id: 'att_kb_vpn_01',
+        name: 'VPN_Client_Setup_Guide.pdf',
+        size: '310 KB',
+        type: 'application/pdf',
+        uploadedAt: '2026-09-15T10:00:00.000Z',
+        uploadedBy: 'Sohel Shaikh'
+      }
+    ],
+    relatedArticleIds: ['kb_01', 'kb_04'],
+    category: 'IT Support',
+    tags: ['VPN', 'Remote Work', 'GlobalProtect', 'Network', 'IT'],
+    createdBy: 'Sohel Shaikh (IT Support)',
+    updatedDate: '2026-09-28',
+    updatedAt: '2026-09-28',
+    views: 695,
+    helpfulCount: 118,
+    notHelpfulCount: 7,
     readTimeMinutes: 3,
     featured: true
   },
   {
     id: 'kb_03',
-    title: 'Site Visit Travel & Per Diem Policy 2026',
-    category: 'HR Policies',
-    excerpt: 'Official policy on domestic travel reimbursement, site allowances, safety gear requirements, and hotel bookings.',
-    content: `### 1. Travel Authorization
-All site visits require pre-approval from the Project Director via the Ingrain HelpDesk travel request form at least 48 hours prior to departure.
+    title: 'Applying for Leave & Compensatory Off in Studio HRMS',
+    question: 'How to apply leave?',
+    shortDescription: 'Guidelines on earned leave entitlement, emergency sick leave, and comp-off applications.',
+    answer: 'Employees can apply for Earned Leave, Casual Leave, Sick Leave, or Compensatory Off through the Ingrain HR portal. Submissions should be made at least 48 hours in advance for planned leaves to prevent project milestone disruptions.',
+    content: `### Leave Entitlements
+- **Earned Leave (EL)**: 1.75 days accrued per month of service (21 days per year).
+- **Casual / Sick Leave**: 8 days allocated annually.
+- **Compensatory Off**: Earned by working full weekends for client project deadlines or site duties. Must be availed within 60 days.
 
-### 2. Per Diem & Allowances
-- **Metro Cities (Mumbai, Delhi-NCR, Bengaluru)**: INR 1,800/day meal & local transit allowance.
-- **Tier 2/3 Locations**: INR 1,200/day allowance.
-- Keep all original itemized tax invoices. Contact Sachin Jachak or Parag Kurhade in Finance for expense clearance.`,
-    tags: ['Travel', 'HR', 'Reimbursement', 'Site Visit', 'Finance'],
-    views: 290,
-    helpfulCount: 37,
-    updatedAt: '2026-09-10',
-    readTimeMinutes: 5,
+### Approvals Hierarchy
+Leaves are reviewed by your Studio Project Lead and formally documented by Nivas Camalavarttane or Mohini Shingote in HR Support.`,
+    steps: [
+      'Click "+ Raise Ticket" in the HelpDesk portal and select "HR Support"',
+      'Under Category, choose "Leave Request"',
+      'Specify the start date, end date, and total number of working days',
+      'Detail the coverage plan for your project deliverables in the description',
+      'Submit the ticket. You will receive an automated notification once approved'
+    ],
+    attachments: [
+      {
+        id: 'att_kb_leave_01',
+        name: 'Ingrain_Leave_Calendar_2026.pdf',
+        size: '220 KB',
+        type: 'application/pdf',
+        uploadedAt: '2026-08-20T08:00:00.000Z',
+        uploadedBy: 'Nivas Camalavarttane'
+      }
+    ],
+    relatedArticleIds: ['kb_05', 'kb_07'],
+    category: 'HR Policies',
+    tags: ['Leave', 'HR', 'Vacation', 'Attendance', 'Comp-off'],
+    createdBy: 'Nivas Camalavarttane (HR Support)',
+    updatedDate: '2026-09-22',
+    updatedAt: '2026-09-22',
+    views: 530,
+    helpfulCount: 94,
+    notHelpfulCount: 3,
+    readTimeMinutes: 3,
     featured: true
   },
   {
     id: 'kb_04',
-    title: 'Large Format Blueprint & Plotter Operations Protocol',
-    category: 'Admin Guidelines',
-    excerpt: 'Guidelines for operating Studio Wing A and Wing B HP DesignJet plotters, paper rolls, and submission printing with Keshav Ramane.',
-    content: `### Plotter Specifications
-- **Plotter A (Wing A)**: Dedicated to draft review bond paper (80 gsm) - Sizes A2, A1, A0.
-- **Plotter B (Wing B)**: Dedicated to final client presentation matte photo paper & Mylar films.
+    title: 'How to Install Studio Architecture Software & Manage Licenses',
+    question: 'How to install software?',
+    shortDescription: 'Procedures for Autodesk Revit, AutoCAD, Rhino 8, Enscape, Lumion, and Adobe CC installation.',
+    answer: 'Architectural drafting and 3D visualization applications must be deployed through the corporate Software Center or licensed IT packages to ensure workstation stability, GPU driver synchronization, and Autodesk network license pool compliance.',
+    content: `### Approved Studio Software Suite
+- **CAD & BIM**: Autodesk Revit 2024/2026, AutoCAD Architecture, Navisworks Manage
+- **3D Modeling & Computational**: Rhinoceros 8, Grasshopper, SketchUp Pro
+- **Visualization**: Lumion 2024, Enscape 4.0, Chaos V-Ray 6
+- **Graphics & Publishing**: Adobe Creative Cloud (InDesign, Photoshop, Illustrator)
 
-### Submission Batch Rules
-- When plotting more than 10 sheets of A0, submit an Admin Support ticket to Keshav Ramane 3 hours in advance so facilities can ensure fresh paper roll feeding and ink levels.
-- Always use the preset Ingrain Pen Style table (\`INGRAIN_ARCH_2026.ctb\`) in AutoCAD for proper line-weight calibration.`,
-    tags: ['Plotter', 'Printing', 'Admin', 'Blueprints'],
-    views: 184,
-    helpfulCount: 29,
-    updatedAt: '2026-09-05',
-    readTimeMinutes: 3
+### License Pool Access
+Network floating licenses are served via the internal license manager at \`license.ingrain.local\`. Never install unapproved plugins or cracks as they corrupt central BIM collaboration files.`,
+    steps: [
+      'Open Windows Start Menu and launch "Ingrain Software Portal"',
+      'Search for the required application (e.g., "Revit 2026" or "Rhino 8")',
+      'Click "Install" to initiate background silent deployment',
+      'When prompted for license server, choose "Network License" and enter: license.ingrain.local',
+      'If the software requires admin elevation, raise an IT Support ticket with the machine name'
+    ],
+    attachments: [
+      {
+        id: 'att_kb_sw_01',
+        name: 'Approved_Software_Catalogue_2026.pdf',
+        size: '480 KB',
+        type: 'application/pdf',
+        uploadedAt: '2026-09-10T11:00:00.000Z',
+        uploadedBy: 'Sohel Shaikh'
+      }
+    ],
+    relatedArticleIds: ['kb_01', 'kb_02'],
+    category: 'Software Guides',
+    tags: ['Software', 'Revit', 'AutoCAD', 'Licenses', 'IT Support'],
+    createdBy: 'Sohel Shaikh (IT Support)',
+    updatedDate: '2026-09-20',
+    updatedAt: '2026-09-20',
+    views: 472,
+    helpfulCount: 81,
+    notHelpfulCount: 5,
+    readTimeMinutes: 4,
+    featured: true
   },
   {
     id: 'kb_05',
-    title: 'Annual Earned Leave & Compensatory Off Regulations',
-    category: 'HR Policies',
-    excerpt: 'Rules regarding leave accrual, project milestone blackouts, and compensatory time off for weekend site duties handled by Nivas Camalavarttane & Mohini Shingote.',
-    content: `### Leave Entitlement
-- All full-time employees accrue 1.75 days of Earned Leave (EL) per completed month of service (21 days annually).
-- Contact Nivas Camalavarttane or Mohini Shingote in HR Support for leave balance reconciliations.
+    title: 'Site Visit Expense Reimbursement & Per Diem Clearance',
+    question: 'How to submit travel expense claim?',
+    shortDescription: 'Instructions on itemized GST invoices, taxi receipts, and per diem claims with the Finance team.',
+    answer: 'All out-of-pocket expenses incurred during client site visits, construction inspections, or municipal authority hearings must be submitted through Finance Support within 15 days of visit completion with original itemized GST invoices.',
+    content: `### Permissible Expense Limits
+- **Local Site Travel**: App-based taxi (Uber/Ola) or self-driven fuel bills with odometer readings.
+- **Outstation Meals (Tier 1)**: INR 1,800/day allowance without alcohol.
+- **Outstation Meals (Tier 2/3)**: INR 1,200/day allowance.
 
-### Compensatory Off (Comp-Off)
-- Site inspections or client milestone presentations conducted on Saturdays or Sundays qualify for 1 day of comp-off.
-- Comp-off must be availed within 60 days of accrual.`,
-    tags: ['Leave', 'HR', 'Attendance', 'Comp-off'],
-    views: 412,
-    helpfulCount: 65,
-    updatedAt: '2026-08-28',
-    readTimeMinutes: 4
+### Reimbursement Schedule
+Finance reconciles claims every Thursday. Approved amounts are disbursed directly to employee bank accounts via NEFT on the subsequent Friday cycle.`,
+    steps: [
+      'Digitize and scan all original taxi, toll, hotel, and meal invoices into a single PDF',
+      'Ensure the invoices carry the GST number of Ingrain Architects where applicable',
+      'Raise a ticket under "Finance Support" with category "Expense Claim"',
+      'Enter the project code (e.g., "PRJ-BKC-TOWER") and total claimed amount in INR',
+      'Attach the scanned receipts and submit for controller approval'
+    ],
+    attachments: [
+      {
+        id: 'att_kb_fin_01',
+        name: 'Expense_Claim_Template_2026.xlsx',
+        size: '85 KB',
+        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        uploadedAt: '2026-09-12T14:00:00.000Z',
+        uploadedBy: 'Sachin Jachak'
+      }
+    ],
+    relatedArticleIds: ['kb_03', 'kb_06'],
+    category: 'Finance Queries',
+    tags: ['Finance', 'Expense', 'Reimbursement', 'Travel', 'Claims'],
+    createdBy: 'Sachin Jachak (Finance Support)',
+    updatedDate: '2026-09-18',
+    updatedAt: '2026-09-18',
+    views: 388,
+    helpfulCount: 64,
+    notHelpfulCount: 2,
+    readTimeMinutes: 3
   },
   {
     id: 'kb_06',
-    title: 'Archival & Studio Data Management Standard',
-    category: 'Company Procedures',
-    excerpt: 'Guidelines for archiving project AutoCAD DWG and BIM models on the central Ingrain NAS repository.',
-    content: `### Preparation Checklist
-1. **Purge Unused Elements**: Purge unreferenced blocks, materials, and layers in AutoCAD/Rhino before final handover.
-2. **Absolute Network Paths**: Coordinate with Sohel Shaikh in IT for project folder write access.`,
-    tags: ['Archival', 'Data', 'IT', 'Procedures'],
-    views: 265,
-    helpfulCount: 42,
-    updatedAt: '2026-09-12',
+    title: 'Architectural Submission Drawings & Municipal Plotting Protocols',
+    question: 'How to plot A0/A1 submission drawings?',
+    shortDescription: 'Operating procedures for HP DesignJet plotters, pen style tables (CTB), and batch prints.',
+    answer: 'The studio operates dedicated high-speed HP DesignJet plotters in Studio Wing A and Wing B. For municipal statutory sets (A0/A1), use the standardized INGRAIN_ARCH_2026.ctb pen settings to ensure regulatory line-weight compliance.',
+    content: `### Plotter Stations
+- **Plotter A (Studio Wing A)**: Bond paper 80gsm for internal design critiques.
+- **Plotter B (Studio Wing B)**: 120gsm presentation paper and coated Mylar film for client sets.
+
+### Submission Batch Protocols
+If you need to print more than 10 sheets of A0 drawings, notify Keshav Ramane in Admin Support at least 3 hours prior to avoid roll depletion or paper jams during peak filing hours.`,
+    steps: [
+      'In AutoCAD / Revit, verify sheet size is configured to ISO A0 or A1',
+      'Set plot style table to INGRAIN_ARCH_2026.ctb and verify line scales',
+      'Send a single sheet test print to verify pen weight and margins',
+      'For batches exceeding 10 sheets, log an Admin Support ticket to pre-book plotter queue',
+      'Collect, trim, and fold blueprints according to municipal folding standards'
+    ],
+    attachments: [
+      {
+        id: 'att_kb_adm_01',
+        name: 'INGRAIN_ARCH_2026.ctb',
+        size: '14 KB',
+        type: 'application/octet-stream',
+        uploadedAt: '2026-09-05T12:00:00.000Z',
+        uploadedBy: 'Keshav Ramane'
+      }
+    ],
+    relatedArticleIds: ['kb_04', 'kb_07'],
+    category: 'Admin Support',
+    tags: ['Plotter', 'Printing', 'Admin', 'Blueprints', 'AutoCAD'],
+    createdBy: 'Keshav Ramane (Admin Support)',
+    updatedDate: '2026-09-24',
+    updatedAt: '2026-09-24',
+    views: 310,
+    helpfulCount: 52,
+    notHelpfulCount: 1,
+    readTimeMinutes: 3
+  },
+  {
+    id: 'kb_07',
+    title: 'Project Archival & Central Server File Repository Standards',
+    question: 'How to archive completed project files?',
+    shortDescription: 'Rules for project file hierarchy, purging DWG/RVT files, and central NAS archiving.',
+    answer: 'When a construction milestone or municipal approval phase completes, project teams must archive drawings, 3D models, consultant correspondence, and high-res renders to the central cold-storage NAS repository following company naming conventions.',
+    content: `### Directory Structure Standard
+\`\`\`
+[PRJ_CODE]_[Project_Name]/
+  ├── 01_Client_Brief_&_Site_Data/
+  ├── 02_Design_Concepts_&_Renders/
+  ├── 03_Municipal_Approvals_&_Statutory/
+  ├── 04_Working_Drawings_GFC/
+  │    ├── DWG_CAD/
+  │    └── RVT_BIM/
+  └── 05_Site_Inspection_Reports/
+\`\`\`
+
+### File Purging Prior to Archive
+Purge all unreferenced blocks, materials, and layers. Detach unused CAD xrefs before locking files to read-only status.`,
+    steps: [
+      'Audit your local and project folders to eliminate duplicate backup files (.bak, .tmp, .0001.rvt)',
+      'Purge and compact all Revit Central models and AutoCAD DWG sheets',
+      'Create a ReadMe.txt with the final revision index and list of consultants',
+      'Raise a Company Processes ticket to IT/Admin to transfer files to cold archival storage',
+      'Verify file checksums once archived to confirm successful data integrity'
+    ],
+    attachments: [],
+    relatedArticleIds: ['kb_04', 'kb_06'],
+    category: 'Company Processes',
+    tags: ['Archival', 'Processes', 'NAS', 'BIM', 'Storage'],
+    createdBy: 'Rajesh Verma (Super Admin)',
+    updatedDate: '2026-09-14',
+    updatedAt: '2026-09-14',
+    views: 295,
+    helpfulCount: 46,
+    notHelpfulCount: 2,
     readTimeMinutes: 4
+  },
+  {
+    id: 'kb_08',
+    title: 'Managing Consultant RFIs & Project Deliverable Timelines',
+    question: 'What is the RFI turnaround protocol for structural & MEP consultants?',
+    shortDescription: 'Project management procedures for tracking consultant queries and milestone deliverables.',
+    answer: 'RFIs (Request for Information) received from structural, MEP, facade, and landscape engineering consultants must be logged with a 48-hour SLA to prevent construction delays on live job sites.',
+    content: `### Escalation Matrix
+- **Level 1 (0-24 Hours)**: Project Architect review and initial drawing clarification.
+- **Level 2 (24-48 Hours)**: Lead Architect review and design change confirmation.
+- **Level 3 (>48 Hours)**: Director intervention and client notification.`,
+    steps: [
+      'Log the consultant query with date, document reference number, and grid location',
+      'Annotate the affected BIM model view or CAD section with revision clouds',
+      'Draft the technical clarification with the engineering lead',
+      'Issue the stamped RFI response document in PDF format',
+      'Update the project deliverable tracking sheet on the studio server'
+    ],
+    attachments: [],
+    relatedArticleIds: ['kb_07', 'kb_06'],
+    category: 'Project Related Queries',
+    tags: ['Projects', 'RFI', 'Consultants', 'Architecture', 'SLA'],
+    createdBy: 'Rajesh Verma (Super Admin)',
+    updatedDate: '2026-09-10',
+    updatedAt: '2026-09-10',
+    views: 260,
+    helpfulCount: 39,
+    notHelpfulCount: 1,
+    readTimeMinutes: 3
   }
 ];
+
+export const INITIAL_FAQ_SUGGESTIONS: FAQSuggestion[] = [
+  {
+    id: 'faq_sug_01',
+    questionText: 'How to reset my email password?',
+    frequencyCount: 52,
+    similarQueries: [
+      'reset email password',
+      'forgot outlook password',
+      'cannot login webmail',
+      'password expired notification',
+      'unlock my email account'
+    ],
+    status: 'pending',
+    category: 'IT Support',
+    suggestedAnswer: 'Navigate to the HelpDesk login screen and use the "Forgot password?" link, or authenticate through Microsoft 365 SSPR with your mobile OTP. For hardware token resets, contact Sohel Shaikh.',
+    suggestedSteps: [
+      'Click "Forgot password?" on the login page',
+      'Enter your User ID / Work email address',
+      'Enter the 6-digit verification code received on your mobile phone',
+      'Set your new secure password (minimum 8 characters)'
+    ],
+    createdAt: '2026-09-29T14:00:00.000Z'
+  },
+  {
+    id: 'faq_sug_02',
+    questionText: 'Unable to login Outlook / Microsoft 365 credentials loop',
+    frequencyCount: 41,
+    similarQueries: [
+      'outlook connection error',
+      'outlook password prompt loop',
+      'microsoft 365 license expired',
+      'teams login failing repeatedly'
+    ],
+    status: 'pending',
+    category: 'Software Guides',
+    suggestedAnswer: 'Clear cached Microsoft Office credentials in Windows Credential Manager under Generic Credentials. Restart Outlook and re-authenticate with your primary corporate credentials.',
+    suggestedSteps: [
+      'Close Outlook and Microsoft Teams completely',
+      'Open Windows Control Panel -> Credential Manager -> Windows Credentials',
+      'Under Generic Credentials, remove all entries starting with "MicrosoftOffice16_Data"',
+      'Relaunch Outlook and re-enter your corporate email and password'
+    ],
+    createdAt: '2026-09-28T11:30:00.000Z'
+  },
+  {
+    id: 'faq_sug_03',
+    questionText: 'How to claim site visit taxi expenses and Uber rides?',
+    frequencyCount: 29,
+    similarQueries: [
+      'uber receipt reimbursement',
+      'site transit allowance format',
+      'taxi travel expense claim',
+      'cab bill submission deadline'
+    ],
+    status: 'pending',
+    category: 'Finance Queries',
+    suggestedAnswer: 'Attach original digital receipts in PDF or JPEG format to a Finance Support ticket. Invoices must include GST details and site project code.',
+    suggestedSteps: [
+      'Download the official tax invoice PDF from the Uber/Ola app',
+      'Raise a Finance Support ticket with category "Expense Claim"',
+      'Attach all travel receipts and specify the project code',
+      'Submit before the 25th of the month for month-end payroll credit'
+    ],
+    createdAt: '2026-09-27T16:45:00.000Z'
+  },
+  {
+    id: 'faq_sug_04',
+    questionText: 'Request dual-monitor for AutoCAD drafting & 3D modeling',
+    frequencyCount: 18,
+    similarQueries: [
+      'extra monitor for floor 4',
+      'second display screen request',
+      'HDMI monitor cable',
+      'dual screen setup for architect'
+    ],
+    status: 'pending',
+    category: 'Admin Support',
+    suggestedAnswer: 'Dual-monitor allocations for architectural CAD workstations are handled through Admin Support by Keshav Ramane based on studio desk availability and project requirement.',
+    suggestedSteps: [
+      'Verify available desk space in your studio wing',
+      'Raise an "Asset Request" ticket under Admin Support',
+      'Specify your workstation location and display port connection',
+      'Admin team delivers and installs the display within 24 hours'
+    ],
+    createdAt: '2026-09-26T09:15:00.000Z'
+  }
+];
+
+export const INITIAL_SEARCH_HISTORY: SearchHistoryEntry[] = [
+  { id: 'sh_01', userId: 'usr_emp_01', searchText: 'How to reset password', timestamp: '2026-09-30T10:15:00.000Z', resultFound: true },
+  { id: 'sh_02', userId: 'usr_emp_01', searchText: 'VPN not working', timestamp: '2026-09-30T09:40:00.000Z', resultFound: true },
+  { id: 'sh_03', userId: 'usr_emp_02', searchText: 'Revit central model sync', timestamp: '2026-09-29T16:20:00.000Z', resultFound: true },
+  { id: 'sh_04', userId: 'usr_emp_02', searchText: 'site visit per diem claim', timestamp: '2026-09-29T14:10:00.000Z', resultFound: true },
+  { id: 'sh_05', userId: 'usr_emp_01', searchText: 'install rhino 8', timestamp: '2026-09-28T11:00:00.000Z', resultFound: true },
+  { id: 'sh_06', userId: 'usr_emp_02', searchText: 'wifi connection floor 3', timestamp: '2026-09-28T09:30:00.000Z', resultFound: false },
+  { id: 'sh_07', userId: 'usr_it_sohel', searchText: 'outlook password prompt loop', timestamp: '2026-09-27T15:20:00.000Z', resultFound: false },
+  { id: 'sh_08', userId: 'usr_emp_01', searchText: 'plotter paper jam', timestamp: '2026-09-27T10:05:00.000Z', resultFound: true }
+];
+
+export const INITIAL_RESOURCE_PERMISSIONS: Record<AppRole, ResourcePermissionMatrix[]> = {
+  'Super Admin': [
+    { resource: 'Tickets', view: true, create: true, edit: true, delete: true },
+    { resource: 'Users', view: true, create: true, edit: true, delete: true },
+    { resource: 'Reports', view: true, create: true, edit: true, delete: true },
+    { resource: 'Knowledge Base', view: true, create: true, edit: true, delete: true },
+    { resource: 'Departments', view: true, create: true, edit: true, delete: true },
+    { resource: 'System', view: true, create: true, edit: true, delete: true }
+  ],
+  'IT Support Agent': [
+    { resource: 'Tickets', view: true, create: true, edit: true, delete: false },
+    { resource: 'Users', view: true, create: false, edit: false, delete: false },
+    { resource: 'Reports', view: true, create: false, edit: false, delete: false },
+    { resource: 'Knowledge Base', view: true, create: true, edit: true, delete: false },
+    { resource: 'Departments', view: true, create: false, edit: false, delete: false },
+    { resource: 'System', view: false, create: false, edit: false, delete: false }
+  ],
+  'HR Support Agent': [
+    { resource: 'Tickets', view: true, create: true, edit: true, delete: false },
+    { resource: 'Users', view: true, create: false, edit: false, delete: false },
+    { resource: 'Reports', view: true, create: false, edit: false, delete: false },
+    { resource: 'Knowledge Base', view: true, create: true, edit: true, delete: false },
+    { resource: 'Departments', view: true, create: false, edit: false, delete: false },
+    { resource: 'System', view: false, create: false, edit: false, delete: false }
+  ],
+  'Admin Support Agent': [
+    { resource: 'Tickets', view: true, create: true, edit: true, delete: false },
+    { resource: 'Users', view: true, create: false, edit: false, delete: false },
+    { resource: 'Reports', view: true, create: false, edit: false, delete: false },
+    { resource: 'Knowledge Base', view: true, create: true, edit: true, delete: false },
+    { resource: 'Departments', view: true, create: false, edit: false, delete: false },
+    { resource: 'System', view: false, create: false, edit: false, delete: false }
+  ],
+  'Finance Support Agent': [
+    { resource: 'Tickets', view: true, create: true, edit: true, delete: false },
+    { resource: 'Users', view: true, create: false, edit: false, delete: false },
+    { resource: 'Reports', view: true, create: false, edit: false, delete: false },
+    { resource: 'Knowledge Base', view: true, create: true, edit: true, delete: false },
+    { resource: 'Departments', view: true, create: false, edit: false, delete: false },
+    { resource: 'System', view: false, create: false, edit: false, delete: false }
+  ],
+  'Employee': [
+    { resource: 'Tickets', view: true, create: true, edit: false, delete: false },
+    { resource: 'Users', view: false, create: false, edit: false, delete: false },
+    { resource: 'Reports', view: false, create: false, edit: false, delete: false },
+    { resource: 'Knowledge Base', view: true, create: false, edit: false, delete: false },
+    { resource: 'Departments', view: false, create: false, edit: false, delete: false },
+    { resource: 'System', view: false, create: false, edit: false, delete: false }
+  ]
+};
 
 export const INITIAL_NOTIFICATIONS: AppNotification[] = [
   {

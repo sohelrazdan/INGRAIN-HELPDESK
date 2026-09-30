@@ -61,7 +61,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({
   const matchingArticles = cleanQuery
     ? articles.filter(a =>
         a.title.toLowerCase().includes(cleanQuery) ||
-        a.excerpt.toLowerCase().includes(cleanQuery) ||
+        (a.excerpt && a.excerpt.toLowerCase().includes(cleanQuery)) ||
         a.category.toLowerCase().includes(cleanQuery) ||
         a.tags.some(tag => tag.toLowerCase().includes(cleanQuery))
       )

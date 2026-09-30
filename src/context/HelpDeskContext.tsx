@@ -1,6 +1,11 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { 
   User, 
+  AppRole,
+  RoleDefinition,
+  Permission,
+  ActivityLog,
+  LoginHistoryEntry,
   Ticket, 
   TicketStatus, 
   TicketPriority, 
@@ -10,15 +15,30 @@ import {
   DepartmentType,
   TicketAttachment,
   AuditEntry,
-  KnowledgeCategory
+  KnowledgeCategory,
+  FAQSuggestion,
+  SearchHistoryEntry,
+  ResourcePermissionMatrix,
+  UserStatus
 } from '../types';
 import { 
-  INITIAL_USERS, 
   INITIAL_TICKETS, 
   INITIAL_ARTICLES, 
   INITIAL_NOTIFICATIONS, 
-  INITIAL_DEPARTMENTS 
+  INITIAL_DEPARTMENTS,
+  INITIAL_FAQ_SUGGESTIONS,
+  INITIAL_SEARCH_HISTORY,
+  INITIAL_RESOURCE_PERMISSIONS
 } from '../data/mockData';
+import { 
+  SYSTEM_ROLES, 
+  SYSTEM_PERMISSIONS, 
+  INITIAL_DATABASE_USERS,
+  INITIAL_ACTIVITY_LOGS,
+  INITIAL_LOGIN_HISTORY,
+  DEFAULT_PASSWORD_HASH
+} from '../lib/authService';
+import { hashPassword, verifyPassword } from '../lib/crypto';
 
 interface SystemSettings {
   autoAssignmentEnabled: boolean;
@@ -31,18 +51,47 @@ interface SystemSettings {
 }
 
 interface HelpDeskContextType {
-  currentUser: User;
-  setCurrentUser: (user: User) => void;
+  currentUser: User | null;
+  isAuthenticated: boolean;
+  login: (email: string, password: string) => Promise<{ success: boolean; error?: string }>;
+  logout: () => void;
+  can: (permissionId: string) => boolean;
+
+  // Users & RBAC
   users: User[];
-  tickets: Ticket[];
-  articles: KnowledgeArticle[];
-  notifications: AppNotification[];
-  departments: DepartmentSummary[];
-  systemSettings: SystemSettings;
-  darkMode: boolean;
-  toggleDarkMode: () => void;
+  roles: RoleDefinition[];
+  permissions: Permission[];
+  activityLogs: ActivityLog[];
+  loginHistory: LoginHistoryEntry[];
+  resourcePermissions: Record<AppRole, ResourcePermissionMatrix[]>;
+  updateResourcePermission: (
+    role: AppRole,
+    resource: ResourcePermissionMatrix['resource'],
+    action: 'view' | 'create' | 'edit' | 'delete',
+    value: boolean
+  ) => void;
   
-  // Ticket actions
+  createUser: (data: {
+    name: string;
+    email: string;
+    password?: string;
+    employeeCode?: string;
+    department: DepartmentType | 'Architecture' | 'Executive Office' | 'BIM & Computation' | string;
+    designation: string;
+    role: AppRole;
+    mobileNumber?: string;
+    status?: UserStatus;
+    forcePasswordChange?: boolean;
+  }) => Promise<User>;
+  updateUser: (id: string, userData: Partial<User>) => void;
+  toggleUserStatus: (id: string) => void;
+  resetUserPassword: (id: string, newPassword: string) => Promise<boolean>;
+  deleteUser: (id: string) => void;
+  updateRolePermissions: (roleName: AppRole, permissions: string[]) => void;
+
+  // Tickets & Queues (RBAC Aware)
+  tickets: Ticket[];
+  accessibleTickets: Ticket[];
   createTicket: (data: {
     department: DepartmentType;
     category: string;
@@ -50,35 +99,55 @@ interface HelpDeskContextType {
     subject: string;
     description: string;
     attachments?: TicketAttachment[];
+    issue_category?: string;
+    issue_keywords?: string[];
   }) => Ticket;
-  
   updateTicketStatus: (ticketId: string, status: TicketStatus, notes?: string) => void;
   assignTicket: (ticketId: string, agentId: string) => void;
   updateTicketPriority: (ticketId: string, priority: TicketPriority) => void;
   addComment: (ticketId: string, content: string, isInternalNote: boolean, attachments?: TicketAttachment[]) => void;
   rateTicket: (ticketId: string, rating: number) => void;
   closeTicket: (ticketId: string, feedback?: string) => void;
-  
-  // Knowledge Base actions
+
+  // Knowledge Base & Smart FAQ Detection
+  articles: KnowledgeArticle[];
+  faqSuggestions: FAQSuggestion[];
+  searchHistory: SearchHistoryEntry[];
+  recordSearch: (searchText: string, resultFound: boolean) => void;
   markArticleHelpful: (articleId: string) => void;
+  markArticleNotHelpful: (articleId: string) => void;
+  incrementArticleViews: (articleId: string) => void;
   createArticle: (data: {
     title: string;
+    question?: string;
+    shortDescription?: string;
+    answer?: string;
     category: KnowledgeCategory;
-    excerpt: string;
-    content: string;
+    excerpt?: string;
+    content?: string;
+    steps?: string[];
+    attachments?: TicketAttachment[];
+    relatedArticleIds?: string[];
     tags: string[];
-  }) => void;
-  
-  // Notification & Email actions
+    featured?: boolean;
+  }) => KnowledgeArticle;
+  updateArticle: (articleId: string, data: Partial<KnowledgeArticle>) => void;
+  deleteArticle: (articleId: string) => void;
+  approveFaqSuggestion: (suggestionId: string, customArticleData?: Partial<KnowledgeArticle>) => void;
+  rejectFaqSuggestion: (suggestionId: string) => void;
+
+  // Notifications
+  notifications: AppNotification[];
   markNotificationRead: (notificationId: string) => void;
   markAllNotificationsRead: () => void;
   activeEmailModal: AppNotification | null;
   setActiveEmailModal: (notif: AppNotification | null) => void;
-  
-  // Admin management
-  addUser: (userData: Omit<User, 'id'>) => void;
-  updateUser: (id: string, userData: Partial<User>) => void;
-  deleteUser: (id: string) => void;
+
+  // Settings & System
+  departments: DepartmentSummary[];
+  systemSettings: SystemSettings;
+  darkMode: boolean;
+  toggleDarkMode: () => void;
   addCategoryToDepartment: (deptName: DepartmentType, category: string) => void;
   updateDepartmentSla: (deptName: DepartmentType, slaHours: number) => void;
   updateSystemSettings: (newSettings: Partial<SystemSettings>) => void;
@@ -87,14 +156,20 @@ interface HelpDeskContextType {
 }
 
 const STORAGE_KEYS = {
-  CURRENT_USER: 'ingrain_helpdesk_current_user_v2',
-  USERS: 'ingrain_helpdesk_users_v2',
-  TICKETS: 'ingrain_helpdesk_tickets_v2',
-  ARTICLES: 'ingrain_helpdesk_articles_v2',
-  NOTIFICATIONS: 'ingrain_helpdesk_notifications_v2',
-  DEPARTMENTS: 'ingrain_helpdesk_departments_v2',
-  SETTINGS: 'ingrain_helpdesk_settings_v2',
-  DARK_MODE: 'ingrain_helpdesk_dark_mode_v2'
+  SESSION_USER_ID: 'ingrain_session_user_id_v3',
+  USERS: 'ingrain_users_db_v3',
+  ROLES: 'ingrain_roles_db_v3',
+  ACTIVITY_LOGS: 'ingrain_activity_logs_v3',
+  LOGIN_HISTORY: 'ingrain_login_history_v3',
+  TICKETS: 'ingrain_tickets_v3',
+  ARTICLES: 'ingrain_articles_v3',
+  FAQ_SUGGESTIONS: 'ingrain_faq_suggestions_v3',
+  SEARCH_HISTORY: 'ingrain_search_history_v3',
+  RESOURCE_PERMISSIONS: 'ingrain_resource_permissions_v3',
+  NOTIFICATIONS: 'ingrain_notifications_v3',
+  DEPARTMENTS: 'ingrain_departments_v3',
+  SETTINGS: 'ingrain_settings_v3',
+  DARK_MODE: 'ingrain_dark_mode_v3'
 };
 
 const DEFAULT_SETTINGS: SystemSettings = {
@@ -103,33 +178,82 @@ const DEFAULT_SETTINGS: SystemSettings = {
   slaBreachAlertsEnabled: true,
   satisfactionSurveyEnabled: true,
   companyName: 'Ingrain Architects',
-  supportEmailDomain: 'ingrainarchitects.com',
+  supportEmailDomain: 'ingrain.co',
   maxAttachmentSizeMB: 25
 };
 
 const HelpDeskContext = createContext<HelpDeskContextType | undefined>(undefined);
 
 export const HelpDeskProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  // Load initial states from localStorage with fallbacks
+  // Database Users with password hashes
   const [users, setUsers] = useState<User[]>(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEYS.USERS);
-      return saved ? JSON.parse(saved) : INITIAL_USERS;
+      if (saved) {
+        const parsed: User[] = JSON.parse(saved);
+        // Ensure new seed users with diverse domains exist even if previous localStorage exists
+        const existingEmails = new Set(parsed.map(u => u.email.toLowerCase()));
+        const missing = INITIAL_DATABASE_USERS.filter(u => !existingEmails.has(u.email.toLowerCase()));
+        if (missing.length > 0) {
+          const merged = [...parsed, ...missing];
+          localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(merged));
+          return merged;
+        }
+        return parsed;
+      }
+      return INITIAL_DATABASE_USERS;
     } catch {
-      return INITIAL_USERS;
+      return INITIAL_DATABASE_USERS;
     }
   });
 
-  const [currentUser, setCurrentUserState] = useState<User>(() => {
+  // Active Session - starts from persisted session user id, or null (requiring real login)
+  const [currentUser, setCurrentUser] = useState<User | null>(() => {
     try {
-      const saved = localStorage.getItem(STORAGE_KEYS.CURRENT_USER);
-      if (saved) return JSON.parse(saved);
-      return INITIAL_USERS[0]; // Default to Ananya Rao (Senior Architect / Employee)
+      const sessionUserId = localStorage.getItem(STORAGE_KEYS.SESSION_USER_ID);
+      if (!sessionUserId) return null;
+      const savedUsers: User[] = JSON.parse(localStorage.getItem(STORAGE_KEYS.USERS) || '[]');
+      const user = savedUsers.find(u => u.id === sessionUserId);
+      if (user && user.status === 'Active') return user;
+      return null;
     } catch {
-      return INITIAL_USERS[0];
+      return null;
     }
   });
 
+  // Roles & Permissions
+  const [roles, setRoles] = useState<RoleDefinition[]>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEYS.ROLES);
+      return saved ? JSON.parse(saved) : SYSTEM_ROLES;
+    } catch {
+      return SYSTEM_ROLES;
+    }
+  });
+
+  const [permissions] = useState<Permission[]>(SYSTEM_PERMISSIONS);
+
+  // Activity Logs
+  const [activityLogs, setActivityLogs] = useState<ActivityLog[]>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEYS.ACTIVITY_LOGS);
+      return saved ? JSON.parse(saved) : INITIAL_ACTIVITY_LOGS;
+    } catch {
+      return INITIAL_ACTIVITY_LOGS;
+    }
+  });
+
+  // Login History
+  const [loginHistory, setLoginHistory] = useState<LoginHistoryEntry[]>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEYS.LOGIN_HISTORY);
+      return saved ? JSON.parse(saved) : INITIAL_LOGIN_HISTORY;
+    } catch {
+      return INITIAL_LOGIN_HISTORY;
+    }
+  });
+
+  // Tickets
   const [tickets, setTickets] = useState<Ticket[]>(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEYS.TICKETS);
@@ -139,6 +263,7 @@ export const HelpDeskProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }
   });
 
+  // Articles
   const [articles, setArticles] = useState<KnowledgeArticle[]>(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEYS.ARTICLES);
@@ -148,6 +273,37 @@ export const HelpDeskProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }
   });
 
+  // FAQ Suggestions
+  const [faqSuggestions, setFaqSuggestions] = useState<FAQSuggestion[]>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEYS.FAQ_SUGGESTIONS);
+      return saved ? JSON.parse(saved) : INITIAL_FAQ_SUGGESTIONS;
+    } catch {
+      return INITIAL_FAQ_SUGGESTIONS;
+    }
+  });
+
+  // Search History
+  const [searchHistory, setSearchHistory] = useState<SearchHistoryEntry[]>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEYS.SEARCH_HISTORY);
+      return saved ? JSON.parse(saved) : INITIAL_SEARCH_HISTORY;
+    } catch {
+      return INITIAL_SEARCH_HISTORY;
+    }
+  });
+
+  // Resource Permission Matrices
+  const [resourcePermissions, setResourcePermissions] = useState<Record<AppRole, ResourcePermissionMatrix[]>>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEYS.RESOURCE_PERMISSIONS);
+      return saved ? JSON.parse(saved) : INITIAL_RESOURCE_PERMISSIONS;
+    } catch {
+      return INITIAL_RESOURCE_PERMISSIONS;
+    }
+  });
+
+  // Notifications
   const [notifications, setNotifications] = useState<AppNotification[]>(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEYS.NOTIFICATIONS);
@@ -157,6 +313,7 @@ export const HelpDeskProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }
   });
 
+  // Departments
   const [departments, setDepartments] = useState<DepartmentSummary[]>(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEYS.DEPARTMENTS);
@@ -166,6 +323,7 @@ export const HelpDeskProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }
   });
 
+  // Settings
   const [systemSettings, setSystemSettings] = useState<SystemSettings>(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEYS.SETTINGS);
@@ -175,6 +333,7 @@ export const HelpDeskProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }
   });
 
+  // Dark Mode
   const [darkMode, setDarkMode] = useState<boolean>(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEYS.DARK_MODE);
@@ -186,14 +345,30 @@ export const HelpDeskProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   const [activeEmailModal, setActiveEmailModal] = useState<AppNotification | null>(null);
 
-  // Sync to localStorage
+  // Sync state to LocalStorage
   useEffect(() => {
     localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
   }, [users]);
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify(currentUser));
+    if (currentUser) {
+      localStorage.setItem(STORAGE_KEYS.SESSION_USER_ID, currentUser.id);
+    } else {
+      localStorage.removeItem(STORAGE_KEYS.SESSION_USER_ID);
+    }
   }, [currentUser]);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.ROLES, JSON.stringify(roles));
+  }, [roles]);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.ACTIVITY_LOGS, JSON.stringify(activityLogs));
+  }, [activityLogs]);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.LOGIN_HISTORY, JSON.stringify(loginHistory));
+  }, [loginHistory]);
 
   useEffect(() => {
     localStorage.setItem(STORAGE_KEYS.TICKETS, JSON.stringify(tickets));
@@ -202,6 +377,18 @@ export const HelpDeskProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   useEffect(() => {
     localStorage.setItem(STORAGE_KEYS.ARTICLES, JSON.stringify(articles));
   }, [articles]);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.FAQ_SUGGESTIONS, JSON.stringify(faqSuggestions));
+  }, [faqSuggestions]);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.SEARCH_HISTORY, JSON.stringify(searchHistory));
+  }, [searchHistory]);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.RESOURCE_PERMISSIONS, JSON.stringify(resourcePermissions));
+  }, [resourcePermissions]);
 
   useEffect(() => {
     localStorage.setItem(STORAGE_KEYS.NOTIFICATIONS, JSON.stringify(notifications));
@@ -226,11 +413,235 @@ export const HelpDeskProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   const toggleDarkMode = () => setDarkMode(prev => !prev);
 
-  const setCurrentUser = (user: User) => {
-    setCurrentUserState(user);
+  // Permission Checker
+  const can = (permissionId: string): boolean => {
+    if (!currentUser) return false;
+    if (currentUser.role === 'Super Admin') return true;
+    const roleDef = roles.find(r => r.name === currentUser.role);
+    if (!roleDef) return false;
+    return roleDef.permissions.includes(permissionId);
   };
 
-  // Helper to generate next sequential ticket ID
+  // Log Activity Helper
+  const recordActivity = (action: string, target: string, details: string, type: ActivityLog['type']) => {
+    const entry: ActivityLog = {
+      id: `act_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
+      timestamp: new Date().toISOString(),
+      userId: currentUser?.id || 'sys',
+      userName: currentUser?.name || 'System',
+      userRole: currentUser?.role || 'System',
+      action,
+      target,
+      details,
+      ipAddress: '192.168.1.104',
+      type
+    };
+    setActivityLogs(prev => [entry, ...prev.slice(0, 199)]);
+  };
+
+  // AUTHENTICATION: Email & Password verification
+  const login = async (email: string, password: string): Promise<{ success: boolean; error?: string }> => {
+    const cleanEmail = email.trim().toLowerCase();
+    const now = new Date().toISOString();
+
+    const user = users.find(u => u.email.toLowerCase() === cleanEmail);
+
+    if (!user) {
+      // Record failed attempt
+      const logEntry: LoginHistoryEntry = {
+        id: `log_${Date.now()}`,
+        email: cleanEmail,
+        timestamp: now,
+        status: 'Failed',
+        ipAddress: '192.168.1.104',
+        deviceInfo: navigator.userAgent.substring(0, 45),
+        reason: 'Account not found in directory'
+      };
+      setLoginHistory(prev => [logEntry, ...prev.slice(0, 99)]);
+      return { success: false, error: 'User ID not found in organization directory.' };
+    }
+
+    if (user.status === 'Inactive') {
+      const logEntry: LoginHistoryEntry = {
+        id: `log_${Date.now()}`,
+        userId: user.id,
+        email: cleanEmail,
+        timestamp: now,
+        status: 'Failed',
+        ipAddress: '192.168.1.104',
+        deviceInfo: navigator.userAgent.substring(0, 45),
+        reason: 'Account is disabled'
+      };
+      setLoginHistory(prev => [logEntry, ...prev.slice(0, 99)]);
+      return { success: false, error: 'This user account has been disabled by the administrator.' };
+    }
+
+    // Verify Password against hash
+    let isValidPassword = false;
+    if (user.passwordHash) {
+      isValidPassword = await verifyPassword(password, user.passwordHash);
+    } else {
+      // Fallback for default password
+      isValidPassword = password === 'Ingrain@2026' || password === 'Admin@2026';
+    }
+
+    if (!isValidPassword) {
+      const logEntry: LoginHistoryEntry = {
+        id: `log_${Date.now()}`,
+        userId: user.id,
+        email: cleanEmail,
+        timestamp: now,
+        status: 'Failed',
+        ipAddress: '192.168.1.104',
+        deviceInfo: navigator.userAgent.substring(0, 45),
+        reason: 'Incorrect password'
+      };
+      setLoginHistory(prev => [logEntry, ...prev.slice(0, 99)]);
+      return { success: false, error: 'Incorrect password. Please verify and try again.' };
+    }
+
+    // Login successful
+    const updatedUser = { ...user, lastLogin: now };
+    setCurrentUser(updatedUser);
+    setUsers(prev => prev.map(u => u.id === user.id ? updatedUser : u));
+
+    const logEntry: LoginHistoryEntry = {
+      id: `log_${Date.now()}`,
+      userId: user.id,
+      email: cleanEmail,
+      timestamp: now,
+      status: 'Success',
+      ipAddress: '192.168.1.104',
+      deviceInfo: navigator.userAgent.substring(0, 45)
+    };
+    setLoginHistory(prev => [logEntry, ...prev.slice(0, 99)]);
+
+    recordActivity('User Signed In', user.email, `Authenticated as ${user.role} (${user.department})`, 'auth');
+
+    return { success: true };
+  };
+
+  const logout = () => {
+    if (currentUser) {
+      recordActivity('User Signed Out', currentUser.email, 'Session ended', 'auth');
+    }
+    setCurrentUser(null);
+    localStorage.removeItem(STORAGE_KEYS.SESSION_USER_ID);
+  };
+
+  // ADMIN USER MANAGEMENT: Support ANY email domain and custom password created by Admin
+  const createUser = async (data: {
+    name: string;
+    email: string;
+    password?: string;
+    employeeCode?: string;
+    department: DepartmentType | 'Architecture' | 'Executive Office' | 'BIM & Computation' | string;
+    designation: string;
+    role: AppRole;
+    mobileNumber?: string;
+    status?: UserStatus;
+    forcePasswordChange?: boolean;
+  }): Promise<User> => {
+    const cleanEmail = data.email.trim().toLowerCase();
+    
+    // Validate general email format (accepts any domain: .com, .org, .io, .net, custom domains, etc.)
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(cleanEmail)) {
+      throw new Error('Please enter a valid email address format (e.g. user@gmail.com, name@company.org).');
+    }
+
+    const existingUser = users.find(u => u.email.toLowerCase() === cleanEmail);
+    if (existingUser) {
+      throw new Error(`User with email "${cleanEmail}" is already registered in the directory.`);
+    }
+
+    const rawPass = data.password?.trim() || 'Ingrain@2026';
+    const pwdHash = await hashPassword(rawPass);
+    const code = data.employeeCode?.trim() || `ING-EMP-${Math.floor(100 + Math.random() * 900)}`;
+    
+    const newUser: User = {
+      id: `usr_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
+      name: data.name.trim(),
+      email: cleanEmail, // Supports ANY email domain created by Admin!
+      passwordHash: pwdHash,
+      employeeCode: code,
+      department: data.department,
+      designation: data.designation.trim() || 'Team Member',
+      role: data.role,
+      status: data.status || 'Active',
+      mobileNumber: data.mobileNumber?.trim() || '',
+      phone: data.mobileNumber?.trim() || '',
+      forcePasswordChange: data.forcePasswordChange || false,
+      createdDate: new Date().toISOString()
+    };
+
+    setUsers(prev => [newUser, ...prev]);
+    recordActivity('User Account Created', newUser.email, `Created account for ${newUser.name} with role ${newUser.role} (Email: ${newUser.email})`, 'user_management');
+    return newUser;
+  };
+
+  const updateUser = (id: string, userData: Partial<User>) => {
+    setUsers(prev => prev.map(u => {
+      if (u.id !== id) return u;
+      const updated = { ...u, ...userData };
+      if (currentUser?.id === id) {
+        setCurrentUser(updated);
+      }
+      return updated;
+    }));
+    recordActivity('User Account Updated', id, `Updated profile details`, 'user_management');
+  };
+
+  const toggleUserStatus = (id: string) => {
+    setUsers(prev => prev.map(u => {
+      if (u.id !== id) return u;
+      const newStatus = u.status === 'Active' ? 'Inactive' : 'Active';
+      recordActivity(
+        newStatus === 'Active' ? 'User Account Enabled' : 'User Account Disabled',
+        u.email,
+        `Status set to ${newStatus}`,
+        'user_management'
+      );
+      return { ...u, status: newStatus };
+    }));
+  };
+
+  const resetUserPassword = async (id: string, newPass: string): Promise<boolean> => {
+    const hash = await hashPassword(newPass);
+    setUsers(prev => prev.map(u => {
+      if (u.id !== id) return u;
+      recordActivity('Password Reset', u.email, 'Admin issued password reset', 'security');
+      return { ...u, passwordHash: hash };
+    }));
+    return true;
+  };
+
+  const deleteUser = (id: string) => {
+    const target = users.find(u => u.id === id);
+    if (target) {
+      recordActivity('User Account Deleted', target.email, `Removed ${target.name} from directory`, 'user_management');
+    }
+    setUsers(prev => prev.filter(u => u.id !== id));
+  };
+
+  const updateRolePermissions = (roleName: AppRole, newPerms: string[]) => {
+    setRoles(prev => prev.map(r => r.name === roleName ? { ...r, permissions: newPerms } : r));
+    recordActivity('RBAC Permissions Updated', roleName, `Updated ${newPerms.length} permissions for role`, 'security');
+  };
+
+  // RBAC Filtered Tickets
+  const accessibleTickets = tickets.filter(t => {
+    if (!currentUser) return false;
+    if (currentUser.role === 'Super Admin') return true;
+    if (currentUser.role === 'IT Support Agent') return t.department === 'IT Support';
+    if (currentUser.role === 'HR Support Agent') return t.department === 'HR Support';
+    if (currentUser.role === 'Admin Support Agent') return t.department === 'Admin Support';
+    if (currentUser.role === 'Finance Support Agent') return t.department === 'Finance Support';
+    // Employee role: only own requests
+    return t.employeeId === currentUser.id;
+  });
+
+  // Ticket Management
   const generateTicketId = () => {
     const existingIds = tickets
       .map(t => {
@@ -244,7 +655,6 @@ export const HelpDeskProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     return `ING-${year}-${padded}`;
   };
 
-  // Create ticket with auto-assignment and notification
   const createTicket = (data: {
     department: DepartmentType;
     category: string;
@@ -252,13 +662,37 @@ export const HelpDeskProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     subject: string;
     description: string;
     attachments?: TicketAttachment[];
+    issue_category?: string;
+    issue_keywords?: string[];
   }): Ticket => {
+    if (!currentUser) throw new Error('Authentication required');
+
     const ticketId = generateTicketId();
     const now = new Date().toISOString();
 
-    // Auto-assignment lookup
-    const deptInfo = departments.find(d => d.name === data.department);
-    const assignedAgent = users.find(u => u.role === 'agent' && u.department === data.department);
+    const assignedAgent = users.find(u => u.status === 'Active' && u.department === data.department);
+
+    // AI keyword & topic extraction
+    const rawTokens = (data.subject + ' ' + data.description)
+      .toLowerCase()
+      .replace(/[^a-z0-9\s]/g, '')
+      .split(/\s+/)
+      .filter(w => w.length > 3);
+    const keywords = data.issue_keywords || Array.from(new Set(rawTokens)).slice(0, 8);
+
+    let aiTopic = 'General Workplace Inquiry';
+    const textLower = (data.subject + ' ' + data.description).toLowerCase();
+    if (textLower.includes('vpn') || textLower.includes('network') || textLower.includes('wifi') || textLower.includes('ip')) {
+      aiTopic = 'Network & VPN Infrastructure';
+    } else if (textLower.includes('revit') || textLower.includes('autocad') || textLower.includes('rhino') || textLower.includes('license') || textLower.includes('crash')) {
+      aiTopic = 'CAD / BIM Studio Workstation';
+    } else if (textLower.includes('leave') || textLower.includes('salary') || textLower.includes('payroll') || textLower.includes('holiday')) {
+      aiTopic = 'HR Operations & Leave';
+    } else if (textLower.includes('plotter') || textLower.includes('paper') || textLower.includes('print') || textLower.includes('stationery')) {
+      aiTopic = 'Plotters & Studio Supplies';
+    } else if (textLower.includes('taxi') || textLower.includes('uber') || textLower.includes('expense') || textLower.includes('invoice') || textLower.includes('claim')) {
+      aiTopic = 'Site Travel & Expense Reimbursement';
+    }
 
     const newTicket: Ticket = {
       id: ticketId,
@@ -272,6 +706,9 @@ export const HelpDeskProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       status: assignedAgent ? 'Assigned' : 'New',
       subject: data.subject,
       description: data.description,
+      issue_category: data.issue_category || data.category,
+      issue_keywords: keywords,
+      AI_detected_topic: aiTopic,
       assignedTo: assignedAgent ? {
         id: assignedAgent.id,
         name: assignedAgent.name,
@@ -287,12 +724,43 @@ export const HelpDeskProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           id: `aud_${Date.now()}_1`,
           timestamp: now,
           actorName: currentUser.name,
-          actorRole: currentUser.role === 'employee' ? 'Employee' : 'User',
+          actorRole: currentUser.role,
           action: 'Ticket Created',
           details: `Ticket ${ticketId} raised under ${data.department} (${data.category})`
         }
       ]
     };
+
+    // Smart FAQ Suggestion Tracker on repeated tickets
+    const cleanSubj = data.subject.trim();
+    const similarTickets = tickets.filter(t => {
+      const matchKeywords = t.subject.toLowerCase().split(/\s+/).some(w => w.length > 4 && cleanSubj.toLowerCase().includes(w));
+      return matchKeywords;
+    });
+
+    if (similarTickets.length >= 2) {
+      setFaqSuggestions(prev => {
+        const existing = prev.find(f => f.questionText.toLowerCase().includes(cleanSubj.toLowerCase()) || cleanSubj.toLowerCase().includes(f.questionText.toLowerCase()));
+        if (existing) {
+          return prev.map(f => f.id === existing.id ? { ...f, frequencyCount: f.frequencyCount + 1 } : f);
+        } else {
+          const sug: FAQSuggestion = {
+            id: `faq_sug_${Date.now()}`,
+            questionText: cleanSubj,
+            frequencyCount: similarTickets.length + 1,
+            similarQueries: Array.from(new Set([cleanSubj, ...similarTickets.map(st => st.subject)])),
+            status: 'pending',
+            category: data.department === 'IT Support' ? 'IT Support' :
+                      data.department === 'HR Support' ? 'HR Policies' :
+                      data.department === 'Admin Support' ? 'Admin Support' : 'Finance Queries',
+            suggestedAnswer: `Frequent inquiry detected on: "${cleanSubj}". Recommended for official KB article documentation.`,
+            suggestedSteps: ['Review ticket history and resolution notes', 'Formulate standardized instructions', 'Publish as official FAQ'],
+            createdAt: now
+          };
+          return [sug, ...prev];
+        }
+      });
+    }
 
     if (assignedAgent) {
       newTicket.auditLog.push({
@@ -307,13 +775,13 @@ export const HelpDeskProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
     setTickets(prev => [newTicket, ...prev]);
 
-    // Send confirmation notification to the employee
+    // Send notifications
     const newNotif: AppNotification = {
       id: `notif_${Date.now()}`,
       userId: currentUser.id,
       ticketId: ticketId,
       title: `Ticket Created: ${ticketId}`,
-      message: `Your ticket "${data.subject.substring(0, 45)}..." has been generated successfully and assigned to ${deptInfo?.name || 'the department team'}.`,
+      message: `Your ticket "${data.subject.substring(0, 45)}..." has been generated successfully and assigned to ${data.department}.`,
       type: 'created',
       isRead: false,
       createdAt: now,
@@ -321,7 +789,6 @@ export const HelpDeskProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       emailSnippet: `Your support request has been logged in the Ingrain HelpDesk system under ${data.department}. You can track live updates anytime.`
     };
 
-    // If assigned, also notify the assigned agent
     let agentNotif: AppNotification | null = null;
     if (assignedAgent) {
       agentNotif = {
@@ -339,11 +806,13 @@ export const HelpDeskProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }
 
     setNotifications(prev => agentNotif ? [newNotif, agentNotif, ...prev] : [newNotif, ...prev]);
+    recordActivity('Ticket Raised', ticketId, `${currentUser.name} submitted ${data.priority} priority ticket under ${data.department}`, 'ticket');
 
     return newTicket;
   };
 
   const updateTicketStatus = (ticketId: string, newStatus: TicketStatus, notes?: string) => {
+    if (!currentUser) return;
     const now = new Date().toISOString();
     setTickets(prev => prev.map(t => {
       if (t.id !== ticketId) return t;
@@ -355,7 +824,7 @@ export const HelpDeskProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         id: `aud_${Date.now()}`,
         timestamp: now,
         actorName: currentUser.name,
-        actorRole: currentUser.role.toUpperCase(),
+        actorRole: currentUser.role,
         action: 'Status Changed',
         details: `Status transitioned from ${t.status} to ${newStatus}${notes ? ` - ${notes}` : ''}`
       };
@@ -371,41 +840,28 @@ export const HelpDeskProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       };
     }));
 
-    // Generate notifications
     const targetTicket = tickets.find(t => t.id === ticketId);
     if (!targetTicket) return;
-
-    let notifType: AppNotification['type'] = 'in_progress';
-    let notifTitle = `Ticket Update: ${ticketId}`;
-    let emailSubject = `[INGRAIN HelpDesk] Update: ${ticketId} status changed to ${newStatus}`;
-
-    if (newStatus === 'Resolved') {
-      notifType = 'resolved';
-      notifTitle = `Ticket Resolved: ${ticketId}`;
-      emailSubject = `[INGRAIN HelpDesk] Resolved: Ticket ${ticketId}`;
-    } else if (newStatus === 'Closed') {
-      notifType = 'closed';
-      notifTitle = `Ticket Closed: ${ticketId}`;
-      emailSubject = `[INGRAIN HelpDesk] Closed: Ticket ${ticketId}`;
-    }
 
     const notif: AppNotification = {
       id: `notif_${Date.now()}`,
       userId: targetTicket.employeeId,
       ticketId: ticketId,
-      title: notifTitle,
+      title: `Ticket Status: ${newStatus}`,
       message: `${currentUser.name} updated the status of "${targetTicket.subject.substring(0, 40)}" to "${newStatus}".`,
-      type: notifType,
+      type: newStatus === 'Resolved' ? 'resolved' : newStatus === 'Closed' ? 'closed' : 'in_progress',
       isRead: false,
       createdAt: now,
-      emailSubject: emailSubject,
+      emailSubject: `[INGRAIN HelpDesk] Update: ${ticketId} status changed to ${newStatus}`,
       emailSnippet: `The status of ticket ${ticketId} is now ${newStatus}. ${notes ? `Resolution note: ${notes}` : ''}`
     };
 
     setNotifications(prev => [notif, ...prev]);
+    recordActivity('Ticket Status Transition', ticketId, `Status changed to ${newStatus}`, 'ticket');
   };
 
   const assignTicket = (ticketId: string, agentId: string) => {
+    if (!currentUser) return;
     const agent = users.find(u => u.id === agentId);
     if (!agent) return;
 
@@ -429,7 +885,7 @@ export const HelpDeskProvider: React.FC<{ children: React.ReactNode }> = ({ chil
             id: `aud_${Date.now()}`,
             timestamp: now,
             actorName: currentUser.name,
-            actorRole: currentUser.role.toUpperCase(),
+            actorRole: currentUser.role,
             action: 'Ticket Reassigned',
             details: `Assigned to ${agent.name} (${agent.department})`
           }
@@ -437,40 +893,11 @@ export const HelpDeskProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       };
     }));
 
-    // Send notifications to both agent and employee
-    const targetTicket = tickets.find(t => t.id === ticketId);
-    if (!targetTicket) return;
-
-    const employeeNotif: AppNotification = {
-      id: `notif_${Date.now()}`,
-      userId: targetTicket.employeeId,
-      ticketId: ticketId,
-      title: `Ticket Assigned: ${ticketId}`,
-      message: `Your request has been assigned to ${agent.name} (${agent.department}).`,
-      type: 'assigned',
-      isRead: false,
-      createdAt: now,
-      emailSubject: `[INGRAIN HelpDesk] Assigned: Ticket ${ticketId} assigned to ${agent.name}`,
-      emailSnippet: `Your request has been assigned to ${agent.name}. You will be notified as work progresses.`
-    };
-
-    const agentNotif: AppNotification = {
-      id: `notif_${Date.now() + 1}`,
-      userId: agent.id,
-      ticketId: ticketId,
-      title: `Assignment: ${ticketId}`,
-      message: `${currentUser.name} assigned ticket "${targetTicket.subject.substring(0, 35)}..." to you.`,
-      type: 'assigned',
-      isRead: false,
-      createdAt: now,
-      emailSubject: `[INGRAIN HelpDesk] Assigned to you: ${ticketId}`,
-      emailSnippet: `You have been assigned ticket ${ticketId}. Employee: ${targetTicket.employeeName}.`
-    };
-
-    setNotifications(prev => [employeeNotif, agentNotif, ...prev]);
+    recordActivity('Ticket Assigned', ticketId, `Assigned to ${agent.name}`, 'ticket');
   };
 
   const updateTicketPriority = (ticketId: string, priority: TicketPriority) => {
+    if (!currentUser) return;
     const now = new Date().toISOString();
     setTickets(prev => prev.map(t => {
       if (t.id !== ticketId) return t;
@@ -484,7 +911,7 @@ export const HelpDeskProvider: React.FC<{ children: React.ReactNode }> = ({ chil
             id: `aud_${Date.now()}`,
             timestamp: now,
             actorName: currentUser.name,
-            actorRole: currentUser.role.toUpperCase(),
+            actorRole: currentUser.role,
             action: 'Priority Updated',
             details: `Priority adjusted from ${t.priority} to ${priority}`
           }
@@ -499,6 +926,7 @@ export const HelpDeskProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     isInternalNote: boolean, 
     attachments?: TicketAttachment[]
   ) => {
+    if (!currentUser) return;
     const now = new Date().toISOString();
     const newComment = {
       id: `cm_${Date.now()}`,
@@ -525,7 +953,7 @@ export const HelpDeskProvider: React.FC<{ children: React.ReactNode }> = ({ chil
             id: `aud_${Date.now()}`,
             timestamp: now,
             actorName: currentUser.name,
-            actorRole: currentUser.role.toUpperCase(),
+            actorRole: currentUser.role,
             action: isInternalNote ? 'Internal Note Added' : 'Public Reply Added',
             details: isInternalNote 
               ? 'Added an internal note visible only to department agents' 
@@ -534,34 +962,10 @@ export const HelpDeskProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         ]
       };
     }));
-
-    // Send notification if it's a public comment
-    if (!isInternalNote) {
-      const targetTicket = tickets.find(t => t.id === ticketId);
-      if (targetTicket) {
-        const isFromEmployee = currentUser.id === targetTicket.employeeId;
-        const recipientId = isFromEmployee 
-          ? (targetTicket.assignedTo?.id || 'usr_it_sohel') 
-          : targetTicket.employeeId;
-
-        const notif: AppNotification = {
-          id: `notif_${Date.now()}`,
-          userId: recipientId,
-          ticketId,
-          title: `New Message on ${ticketId}`,
-          message: `${currentUser.name}: "${content.substring(0, 50)}..."`,
-          type: 'comment',
-          isRead: false,
-          createdAt: now,
-          emailSubject: `[INGRAIN HelpDesk] New Message on ${ticketId}`,
-          emailSnippet: `${currentUser.name} left a message on ${ticketId}: ${content}`
-        };
-        setNotifications(prev => [notif, ...prev]);
-      }
-    }
   };
 
   const rateTicket = (ticketId: string, rating: number) => {
+    if (!currentUser) return;
     setTickets(prev => prev.map(t => {
       if (t.id !== ticketId) return t;
       return {
@@ -573,7 +977,7 @@ export const HelpDeskProvider: React.FC<{ children: React.ReactNode }> = ({ chil
             id: `aud_${Date.now()}`,
             timestamp: new Date().toISOString(),
             actorName: currentUser.name,
-            actorRole: 'Employee',
+            actorRole: currentUser.role,
             action: 'Satisfaction Rated',
             details: `Rated ${rating} out of 5 stars`
           }
@@ -586,33 +990,172 @@ export const HelpDeskProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     updateTicketStatus(ticketId, 'Closed', feedback || 'Closed by requester');
   };
 
+  const incrementArticleViews = (articleId: string) => {
+    setArticles(prev => prev.map(a => a.id === articleId ? { ...a, views: a.views + 1 } : a));
+  };
+
   const markArticleHelpful = (articleId: string) => {
-    setArticles(prev => prev.map(a => {
-      if (a.id !== articleId) return a;
-      return { ...a, helpfulCount: a.helpfulCount + 1 };
-    }));
+    setArticles(prev => prev.map(a => a.id === articleId ? { ...a, helpfulCount: a.helpfulCount + 1 } : a));
+  };
+
+  const markArticleNotHelpful = (articleId: string) => {
+    setArticles(prev => prev.map(a => a.id === articleId ? { ...a, notHelpfulCount: (a.notHelpfulCount || 0) + 1 } : a));
   };
 
   const createArticle = (data: {
     title: string;
+    question?: string;
+    shortDescription?: string;
+    answer?: string;
     category: KnowledgeCategory;
-    excerpt: string;
-    content: string;
+    excerpt?: string;
+    content?: string;
+    steps?: string[];
+    attachments?: TicketAttachment[];
+    relatedArticleIds?: string[];
     tags: string[];
-  }) => {
+    featured?: boolean;
+  }): KnowledgeArticle => {
+    const now = new Date().toISOString().split('T')[0];
     const newArticle: KnowledgeArticle = {
       id: `kb_${Date.now()}`,
       title: data.title,
+      question: data.question || data.title,
+      shortDescription: data.shortDescription || data.excerpt || data.title,
+      excerpt: data.excerpt || data.shortDescription || data.title,
+      answer: data.answer || data.content || '',
+      content: data.content || data.answer || '',
+      steps: data.steps || [],
+      attachments: data.attachments || [],
+      relatedArticleIds: data.relatedArticleIds || [],
       category: data.category,
-      excerpt: data.excerpt,
-      content: data.content,
       tags: data.tags,
+      createdBy: currentUser?.name || 'Administrator',
+      updatedDate: now,
+      updatedAt: now,
       views: 1,
       helpfulCount: 0,
-      updatedAt: new Date().toISOString().split('T')[0],
-      readTimeMinutes: Math.max(1, Math.ceil(data.content.split(/\s+/).length / 180))
+      notHelpfulCount: 0,
+      readTimeMinutes: Math.max(1, Math.ceil((data.content || data.answer || '').split(/\s+/).length / 180)),
+      featured: data.featured || false
     };
+
     setArticles(prev => [newArticle, ...prev]);
+    recordActivity('Knowledge Article Published', newArticle.title, `Published under category ${newArticle.category}`, 'system');
+    return newArticle;
+  };
+
+  const updateArticle = (articleId: string, data: Partial<KnowledgeArticle>) => {
+    const now = new Date().toISOString().split('T')[0];
+    setArticles(prev => prev.map(a => {
+      if (a.id !== articleId) return a;
+      return {
+        ...a,
+        ...data,
+        updatedDate: now,
+        updatedAt: now
+      };
+    }));
+    recordActivity('Knowledge Article Updated', articleId, 'Updated content and steps', 'system');
+  };
+
+  const deleteArticle = (articleId: string) => {
+    const target = articles.find(a => a.id === articleId);
+    setArticles(prev => prev.filter(a => a.id !== articleId));
+    if (target) {
+      recordActivity('Knowledge Article Deleted', target.title, `Removed article ${articleId}`, 'system');
+    }
+  };
+
+  const recordSearch = (searchText: string, resultFound: boolean) => {
+    if (!searchText.trim()) return;
+    const cleanText = searchText.trim();
+    const entry: SearchHistoryEntry = {
+      id: `sh_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
+      userId: currentUser?.id || 'anon',
+      searchText: cleanText,
+      timestamp: new Date().toISOString(),
+      resultFound
+    };
+    setSearchHistory(prev => [entry, ...prev.slice(0, 199)]);
+
+    // Smart FAQ Suggestion Detection
+    const lowerClean = cleanText.toLowerCase();
+    const recentMatches = searchHistory.filter(s => 
+      s.searchText.toLowerCase().includes(lowerClean) || lowerClean.includes(s.searchText.toLowerCase())
+    );
+
+    if (recentMatches.length >= 2) {
+      const existsInSuggestions = faqSuggestions.some(f => 
+        f.questionText.toLowerCase().includes(lowerClean) || lowerClean.includes(f.questionText.toLowerCase())
+      );
+      const existsInArticles = articles.some(a => 
+        a.question.toLowerCase().includes(lowerClean) || a.title.toLowerCase().includes(lowerClean)
+      );
+
+      if (!existsInSuggestions && !existsInArticles) {
+        const newSuggestion: FAQSuggestion = {
+          id: `faq_sug_${Date.now()}`,
+          questionText: cleanText,
+          frequencyCount: recentMatches.length + 1,
+          similarQueries: Array.from(new Set([cleanText, ...recentMatches.map(m => m.searchText)])),
+          status: 'pending',
+          category: 'General FAQs',
+          suggestedAnswer: `Frequently queried topic detected: "${cleanText}". Review and publish official step-by-step guidance.`,
+          suggestedSteps: ['Review query patterns', 'Draft verified answer', 'Publish as official KB article'],
+          createdAt: new Date().toISOString()
+        };
+        setFaqSuggestions(prev => [newSuggestion, ...prev]);
+        recordActivity('FAQ Suggestion Auto-Detected', cleanText, `Query occurred ${newSuggestion.frequencyCount} times across employee searches`, 'system');
+      }
+    }
+  };
+
+  const approveFaqSuggestion = (suggestionId: string, customArticleData?: Partial<KnowledgeArticle>) => {
+    const sug = faqSuggestions.find(s => s.id === suggestionId);
+    if (!sug || !currentUser) return;
+
+    const articleTitle = customArticleData?.title || sug.questionText;
+    const newArticle = createArticle({
+      title: articleTitle,
+      question: sug.questionText,
+      shortDescription: customArticleData?.shortDescription || sug.suggestedAnswer || `Official FAQ guide addressing: ${sug.questionText}`,
+      answer: customArticleData?.answer || sug.suggestedAnswer || '',
+      content: customArticleData?.content || sug.suggestedAnswer || '',
+      steps: customArticleData?.steps || sug.suggestedSteps || [],
+      category: (customArticleData?.category as KnowledgeCategory) || sug.category || 'General FAQs',
+      tags: customArticleData?.tags || ['FAQ', 'Verified', sug.category.split(' ')[0]],
+      featured: true
+    });
+
+    setFaqSuggestions(prev => prev.map(s => s.id === suggestionId ? {
+      ...s,
+      status: 'approved',
+      approvedBy: currentUser.name
+    } : s));
+
+    recordActivity('FAQ Recommendation Approved', sug.questionText, `Converted suggestion into official KB article ${newArticle.id}`, 'system');
+  };
+
+  const rejectFaqSuggestion = (suggestionId: string) => {
+    setFaqSuggestions(prev => prev.map(s => s.id === suggestionId ? { ...s, status: 'rejected' } : s));
+  };
+
+  const updateResourcePermission = (
+    role: AppRole,
+    resource: ResourcePermissionMatrix['resource'],
+    action: 'view' | 'create' | 'edit' | 'delete',
+    value: boolean
+  ) => {
+    setResourcePermissions(prev => {
+      const currentRoleMatrix = prev[role] || [];
+      const updated = currentRoleMatrix.map(m => {
+        if (m.resource !== resource) return m;
+        return { ...m, [action]: value };
+      });
+      return { ...prev, [role]: updated };
+    });
+    recordActivity('RBAC Permission Matrix Updated', `${role} - ${resource}`, `Set ${action.toUpperCase()} to ${value ? 'Allowed' : 'Denied'}`, 'security');
   };
 
   const markNotificationRead = (notificationId: string) => {
@@ -621,25 +1164,6 @@ export const HelpDeskProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   const markAllNotificationsRead = () => {
     setNotifications(prev => prev.map(n => ({ ...n, isRead: true })));
-  };
-
-  const addUser = (userData: Omit<User, 'id'>) => {
-    const newUser: User = {
-      id: `usr_${Date.now()}`,
-      ...userData
-    };
-    setUsers(prev => [...prev, newUser]);
-  };
-
-  const updateUser = (id: string, userData: Partial<User>) => {
-    setUsers(prev => prev.map(u => u.id === id ? { ...u, ...userData } : u));
-    if (currentUser.id === id) {
-      setCurrentUser({ ...currentUser, ...userData });
-    }
-  };
-
-  const deleteUser = (id: string) => {
-    setUsers(prev => prev.filter(u => u.id !== id));
   };
 
   const addCategoryToDepartment = (deptName: DepartmentType, category: string) => {
@@ -651,10 +1175,7 @@ export const HelpDeskProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   };
 
   const updateDepartmentSla = (deptName: DepartmentType, slaHours: number) => {
-    setDepartments(prev => prev.map(d => {
-      if (d.name !== deptName) return d;
-      return { ...d, slaTargetHours: slaHours };
-    }));
+    setDepartments(prev => prev.map(d => d.name === deptName ? { ...d, slaTargetHours: slaHours } : d));
   };
 
   const updateSystemSettings = (newSettings: Partial<SystemSettings>) => {
@@ -667,19 +1188,24 @@ export const HelpDeskProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         exportedAt: new Date().toISOString(),
         organization: 'Ingrain Architects',
         tickets,
-        users,
+        users: users.map(u => ({ ...u, passwordHash: '[PROTECTED]' })),
         departments,
-        articles
+        roles,
+        articles,
+        faqSuggestions,
+        searchHistory,
+        resourcePermissions,
+        activityLogs,
+        loginHistory
       };
       const blob = new Blob([JSON.stringify(dump, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `ingrain_helpdesk_export_${new Date().toISOString().split('T')[0]}.json`;
+      a.download = `ingrain_helpdesk_backup_${new Date().toISOString().split('T')[0]}.json`;
       a.click();
       URL.revokeObjectURL(url);
     } else {
-      // CSV format for Tickets
       const headers = ['Ticket ID', 'Employee Name', 'Department', 'Category', 'Priority', 'Status', 'Subject', 'Created At', 'Resolved At', 'Assigned To'];
       const rows = tickets.map(t => [
         t.id,
@@ -705,17 +1231,17 @@ export const HelpDeskProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   };
 
   const resetAllData = () => {
-    localStorage.removeItem(STORAGE_KEYS.USERS);
-    localStorage.removeItem(STORAGE_KEYS.CURRENT_USER);
-    localStorage.removeItem(STORAGE_KEYS.TICKETS);
-    localStorage.removeItem(STORAGE_KEYS.ARTICLES);
-    localStorage.removeItem(STORAGE_KEYS.NOTIFICATIONS);
-    localStorage.removeItem(STORAGE_KEYS.DEPARTMENTS);
-    localStorage.removeItem(STORAGE_KEYS.SETTINGS);
-    setUsers(INITIAL_USERS);
-    setCurrentUserState(INITIAL_USERS[0]);
+    Object.values(STORAGE_KEYS).forEach(k => localStorage.removeItem(k));
+    setUsers(INITIAL_DATABASE_USERS);
+    setCurrentUser(null);
+    setRoles(SYSTEM_ROLES);
+    setActivityLogs(INITIAL_ACTIVITY_LOGS);
+    setLoginHistory(INITIAL_LOGIN_HISTORY);
     setTickets(INITIAL_TICKETS);
     setArticles(INITIAL_ARTICLES);
+    setFaqSuggestions(INITIAL_FAQ_SUGGESTIONS);
+    setSearchHistory(INITIAL_SEARCH_HISTORY);
+    setResourcePermissions(INITIAL_RESOURCE_PERMISSIONS);
     setNotifications(INITIAL_NOTIFICATIONS);
     setDepartments(INITIAL_DEPARTMENTS);
     setSystemSettings(DEFAULT_SETTINGS);
@@ -724,15 +1250,25 @@ export const HelpDeskProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   return (
     <HelpDeskContext.Provider value={{
       currentUser,
-      setCurrentUser,
+      isAuthenticated: currentUser !== null,
+      login,
+      logout,
+      can,
       users,
+      roles,
+      permissions,
+      activityLogs,
+      loginHistory,
+      resourcePermissions,
+      updateResourcePermission,
+      createUser,
+      updateUser,
+      toggleUserStatus,
+      resetUserPassword,
+      deleteUser,
+      updateRolePermissions,
       tickets,
-      articles,
-      notifications,
-      departments,
-      systemSettings,
-      darkMode,
-      toggleDarkMode,
+      accessibleTickets,
       createTicket,
       updateTicketStatus,
       assignTicket,
@@ -740,15 +1276,27 @@ export const HelpDeskProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       addComment,
       rateTicket,
       closeTicket,
+      articles,
+      faqSuggestions,
+      searchHistory,
+      recordSearch,
       markArticleHelpful,
+      markArticleNotHelpful,
+      incrementArticleViews,
       createArticle,
+      updateArticle,
+      deleteArticle,
+      approveFaqSuggestion,
+      rejectFaqSuggestion,
+      notifications,
       markNotificationRead,
       markAllNotificationsRead,
       activeEmailModal,
       setActiveEmailModal,
-      addUser,
-      updateUser,
-      deleteUser,
+      departments,
+      systemSettings,
+      darkMode,
+      toggleDarkMode,
       addCategoryToDepartment,
       updateDepartmentSla,
       updateSystemSettings,

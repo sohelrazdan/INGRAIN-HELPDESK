@@ -11,12 +11,12 @@ import {
   Mail, 
   LogOut, 
   Sparkles,
-  ExternalLink,
   Shield,
   CheckCircle2,
-  AlertCircle
+  AlertCircle,
+  Building,
+  KeyRound
 } from 'lucide-react';
-import { UserRole } from '../types';
 
 export interface NavbarProps {
   currentTab: string;
@@ -33,8 +33,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 }) => {
   const { 
     currentUser, 
-    setCurrentUser, 
-    users, 
+    logout, 
     notifications, 
     markNotificationRead, 
     markAllNotificationsRead,
@@ -50,7 +49,6 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   const unreadCount = notifications.filter(n => !n.isRead).length;
 
-  // Close popovers when clicking outside
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       if (notifRef.current && !notifRef.current.contains(e.target as Node)) {
@@ -64,12 +62,24 @@ export const Navbar: React.FC<NavbarProps> = ({
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  // Determine navigation items depending on role
+  if (!currentUser) return null;
+
+  // Determine navigation items strictly based on user's role
+  const isSuperAdmin = currentUser.role === 'Super Admin';
+  const isAgent = currentUser.role.includes('Agent');
+  const isEmployee = currentUser.role === 'Employee';
+
   const navItems = [
     { id: 'dashboard', label: 'Dashboard' },
-    { id: 'tickets', label: currentUser.role === 'employee' ? 'My Requests' : 'Ticket Queues' },
-    ...(currentUser.role === 'agent' ? [{ id: 'dept-queue', label: 'Department View' }] : []),
-    ...(currentUser.role === 'admin' ? [{ id: 'analytics', label: 'Management Analytics' }, { id: 'admin-settings', label: 'Admin Settings' }] : []),
+    { 
+      id: 'tickets', 
+      label: isEmployee ? 'My Requests' : 'Ticket Queues' 
+    },
+    ...(isAgent || isSuperAdmin ? [{ id: 'dept-queue', label: 'Department Triage' }] : []),
+    ...(isSuperAdmin ? [
+      { id: 'analytics', label: 'Management Analytics' },
+      { id: 'admin-settings', label: 'Admin Center' }
+    ] : []),
     { id: 'knowledge-base', label: 'Knowledge Base' }
   ];
 
@@ -105,7 +115,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           })}
         </nav>
 
-        {/* ZONE 3: Actions Zone (Search, Notifications, Role Switcher, Profile) */}
+        {/* ZONE 3: Actions Zone (Search, Notifications, Profile, Raise Ticket) */}
         <div className="flex items-center gap-2 sm:gap-3 shrink-0">
           
           {/* Quick Search Trigger */}
@@ -230,11 +240,11 @@ export const Navbar: React.FC<NavbarProps> = ({
             )}
           </div>
 
-          {/* User Profile & Persona Switcher */}
+          {/* Microsoft 365 User Account Flyout (Real Session Management) */}
           <div className="relative" ref={userRef}>
             <button
               onClick={() => setShowUserMenu(prev => !prev)}
-              className="flex items-center gap-2 p-1.5 pl-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors border border-transparent hover:border-slate-200 dark:hover:border-slate-700"
+              className="flex items-center gap-2 p-1.5 pl-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors border border-transparent hover:border-slate-200 dark:border-slate-700"
             >
               <div className="w-7 h-7 rounded bg-[#263238] dark:bg-slate-700 text-white flex items-center justify-center font-bold text-xs">
                 {currentUser.name.split(' ').map(n => n[0]).join('')}
@@ -243,76 +253,66 @@ export const Navbar: React.FC<NavbarProps> = ({
                 <span className="text-xs font-semibold text-slate-800 dark:text-slate-100 truncate max-w-[120px]">
                   {currentUser.name}
                 </span>
-                <span className="text-[10px] text-slate-400 font-medium capitalize">
-                  {currentUser.role} · {currentUser.department.replace(' Support', '')}
+                <span className="text-[10px] text-slate-400 font-medium truncate max-w-[120px]">
+                  {currentUser.role}
                 </span>
               </div>
               <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
             </button>
 
             {showUserMenu && (
-              <div className="absolute right-0 mt-2 w-72 bg-white dark:bg-[#1E262B] rounded-xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden z-50 animate-in fade-in zoom-in-95 duration-100">
-                {/* Current User Snapshot */}
-                <div className="p-4 bg-slate-50 dark:bg-slate-900/50 border-b border-slate-200 dark:border-slate-800">
-                  <div className="text-xs font-bold text-slate-900 dark:text-white">
-                    {currentUser.name}
+              <div className="absolute right-0 mt-2 w-80 bg-white dark:bg-[#1E262B] rounded-xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden z-50 animate-in fade-in zoom-in-95 duration-100">
+                {/* Account Details Box */}
+                <div className="p-4 bg-slate-50 dark:bg-slate-900/60 border-b border-slate-200 dark:border-slate-800 space-y-3">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-full bg-[#263238] dark:bg-slate-700 text-white flex items-center justify-center font-bold text-sm">
+                      {currentUser.name.split(' ').map(n => n[0]).join('')}
+                    </div>
+                    <div className="truncate">
+                      <div className="text-xs font-bold text-slate-900 dark:text-white truncate">
+                        {currentUser.name}
+                      </div>
+                      <div className="text-[11px] text-slate-500 font-mono truncate">
+                        {currentUser.email}
+                      </div>
+                      <div className="inline-flex items-center gap-1.5 mt-1">
+                        <span className="inline-block w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                        <span className="text-[10px] text-emerald-600 font-medium">Directory Connected</span>
+                      </div>
+                    </div>
                   </div>
-                  <div className="text-xs text-slate-500 font-mono mt-0.5">
-                    {currentUser.email}
-                  </div>
-                  <div className="mt-2 flex items-center gap-2 text-[11px] text-slate-600 dark:text-slate-300">
-                    <span className="font-mono bg-white dark:bg-slate-800 px-1.5 py-0.5 rounded border border-slate-200 dark:border-slate-700">
-                      {currentUser.employeeCode}
-                    </span>
-                    <span>{currentUser.designation}</span>
+
+                  <div className="p-2.5 rounded-lg bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 text-[11px] space-y-1.5">
+                    <div className="flex justify-between">
+                      <span className="text-slate-400">Employee Code:</span>
+                      <span className="font-mono font-bold text-slate-800 dark:text-slate-200">{currentUser.employeeCode}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-slate-400">Department:</span>
+                      <span className="font-medium text-slate-800 dark:text-slate-200">{currentUser.department}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-slate-400">Role:</span>
+                      <span className="font-bold text-[#FF6B00]">{currentUser.role}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-slate-400">Designation:</span>
+                      <span className="text-slate-700 dark:text-slate-300 truncate max-w-[160px]">{currentUser.designation}</span>
+                    </div>
                   </div>
                 </div>
 
-                {/* Quick Persona Switcher (Crucial for testing all 3 user types!) */}
-                <div className="p-3">
-                  <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-2 mb-2">
-                    Switch Test Persona
-                  </div>
-                  <div className="space-y-1">
-                    {users.map(u => {
-                      const isSelected = u.id === currentUser.id;
-                      return (
-                        <button
-                          key={u.id}
-                          onClick={() => {
-                            setCurrentUser(u);
-                            setShowUserMenu(false);
-                          }}
-                          className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs text-left transition-colors ${
-                            isSelected
-                              ? 'bg-[#FF6B00]/10 text-[#FF6B00] font-semibold'
-                              : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
-                          }`}
-                        >
-                          <div className="truncate pr-2">
-                            <div className="font-medium truncate">{u.name}</div>
-                            <div className="text-[10px] text-slate-400 capitalize">
-                              {u.role} · {u.department}
-                            </div>
-                          </div>
-                          {isSelected && <CheckCircle2 className="w-3.5 h-3.5 text-[#FF6B00] shrink-0" />}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* Switch to Login / Logout */}
-                <div className="p-2 border-t border-slate-100 dark:border-slate-800">
+                {/* Sign Out CTA */}
+                <div className="p-2 bg-white dark:bg-[#1E262B]">
                   <button
                     onClick={() => {
                       setShowUserMenu(false);
-                      onSelectTab('login');
+                      logout();
                     }}
-                    className="w-full flex items-center gap-2 px-3 py-2 text-xs text-slate-600 dark:text-slate-300 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/20 rounded-lg transition-colors font-medium"
+                    className="w-full flex items-center justify-center gap-2 px-3 py-2 text-xs text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/20 rounded-lg transition-colors font-semibold"
                   >
                     <LogOut className="w-3.5 h-3.5" />
-                    <span>Switch or Sign In to Another Account</span>
+                    <span>Sign Out of Ingrain Directory</span>
                   </button>
                 </div>
               </div>

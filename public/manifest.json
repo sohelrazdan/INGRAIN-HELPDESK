@@ -1,0 +1,47 @@
+{
+  "id": "/",
+  "name": "INGRAIN HelpDesk",
+  "short_name": "HelpDesk",
+  "description": "Enterprise employee support and knowledge management portal for Ingrain Architects",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "theme_color": "#263238",
+  "background_color": "#151B1E",
+  "categories": ["business", "productivity"],
+  "icons": [
+    {
+      "src": "/icon-192.svg",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Raise Ticket",
+      "short_name": "Raise",
+      "description": "Create a new support request",
+      "url": "/?action=raise"
+    },
+    {
+      "name": "Knowledge Base",
+      "short_name": "Guides",
+      "description": "Browse solutions and FAQs",
+      "url": "/?action=kb"
+    }
+  ]
+}

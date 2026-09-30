@@ -26,6 +26,8 @@ interface EmployeeDashboardProps {
 export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({ onNavigate }) => {
   const { currentUser, tickets, articles, departments } = useHelpDesk();
 
+  if (!currentUser) return null;
+
   // Employee-specific tickets
   const myTickets = tickets.filter(t => t.employeeId === currentUser.id);
 

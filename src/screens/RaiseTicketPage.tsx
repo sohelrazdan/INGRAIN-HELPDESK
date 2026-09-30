@@ -41,6 +41,8 @@ export const RaiseTicketPage: React.FC<RaiseTicketPageProps> = ({
 }) => {
   const { currentUser, departments, createTicket, articles } = useHelpDesk();
 
+  if (!currentUser) return null;
+
   const [selectedDept, setSelectedDept] = useState<DepartmentType>(
     initialDraft?.department || initialDepartment || 'IT Support'
   );

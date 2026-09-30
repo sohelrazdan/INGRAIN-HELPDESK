@@ -1,4 +1,14 @@
+export type AppRole = 
+  | 'Super Admin' 
+  | 'IT Support Agent' 
+  | 'HR Support Agent' 
+  | 'Admin Support Agent' 
+  | 'Finance Support Agent' 
+  | 'Employee';
+
 export type UserRole = 'employee' | 'agent' | 'admin';
+
+export type UserStatus = 'Active' | 'Inactive';
 
 export type DepartmentType = 
   | 'IT Support' 
@@ -17,16 +27,62 @@ export type TicketStatus =
   | 'Closed';
 
 export interface User {
-  id: string;
-  name: string;
+  id: string; // User ID
+  name: string; // Employee Name
   email: string;
-  department: DepartmentType | 'Architecture' | 'Executive Office' | 'BIM & Computation';
-  role: UserRole;
+  passwordHash?: string; // Securely hashed/encrypted password
   employeeCode: string;
+  department: DepartmentType | 'Architecture' | 'Executive Office' | 'BIM & Computation' | string;
   designation: string;
+  role: AppRole;
+  status: UserStatus;
+  createdDate: string;
+  lastLogin?: string;
   avatar?: string;
   phone?: string;
+  mobileNumber?: string;
   location?: string;
+  forcePasswordChange?: boolean;
+  permissions?: string[];
+}
+
+export interface RoleDefinition {
+  id: string;
+  name: AppRole;
+  description: string;
+  permissions: string[];
+  isSystemRole: boolean;
+}
+
+export interface Permission {
+  id: string;
+  name: string;
+  category: 'Tickets' | 'Users' | 'Departments' | 'Reports' | 'Security' | 'System';
+  description: string;
+}
+
+export interface ActivityLog {
+  id: string;
+  timestamp: string;
+  userId: string;
+  userName: string;
+  userRole: string;
+  action: string;
+  target: string;
+  details: string;
+  ipAddress?: string;
+  type: 'auth' | 'ticket' | 'user_management' | 'security' | 'system';
+}
+
+export interface LoginHistoryEntry {
+  id: string;
+  userId?: string;
+  email: string;
+  timestamp: string;
+  status: 'Success' | 'Failed';
+  ipAddress: string;
+  deviceInfo: string;
+  reason?: string;
 }
 
 export interface TicketAttachment {
@@ -44,7 +100,7 @@ export interface TicketComment {
   ticketId: string;
   authorId: string;
   authorName: string;
-  authorRole: UserRole;
+  authorRole: string;
   authorDepartment?: string;
   isInternalNote: boolean;
   content: string;
@@ -88,26 +144,74 @@ export interface Ticket {
   comments: TicketComment[];
   auditLog: AuditEntry[];
   satisfactionRating?: number; // 1 to 5
+  issue_category?: string;
+  issue_keywords?: string[];
+  AI_detected_topic?: string;
 }
 
 export type KnowledgeCategory = 
+  | 'IT Support'
+  | 'HR Policies'
+  | 'Admin Support'
+  | 'Finance Queries'
+  | 'Project Related Queries'
+  | 'Software Guides'
+  | 'Company Processes'
+  | 'General FAQs'
   | 'IT Guides' 
-  | 'HR Policies' 
   | 'Admin Guidelines' 
   | 'Company Procedures';
 
 export interface KnowledgeArticle {
   id: string;
   title: string;
-  category: KnowledgeCategory;
-  excerpt: string;
+  question: string;
+  shortDescription: string;
+  excerpt?: string;
+  answer: string;
   content: string;
+  steps?: string[];
+  attachments?: TicketAttachment[];
+  relatedArticleIds?: string[];
+  category: KnowledgeCategory;
   tags: string[];
+  createdBy: string;
+  updatedDate: string;
+  updatedAt?: string;
   views: number;
   helpfulCount: number;
-  updatedAt: string;
+  notHelpfulCount: number;
   readTimeMinutes: number;
   featured?: boolean;
+}
+
+export interface FAQSuggestion {
+  id: string;
+  questionText: string;
+  frequencyCount: number;
+  similarQueries: string[];
+  status: 'pending' | 'approved' | 'rejected';
+  approvedBy?: string;
+  category: KnowledgeCategory;
+  suggestedAnswer?: string;
+  suggestedSteps?: string[];
+  createdAt: string;
+}
+
+export interface SearchHistoryEntry {
+  id: string;
+  userId: string;
+  searchText: string;
+  timestamp: string;
+  resultFound: boolean;
+}
+
+export interface ResourcePermissionMatrix {
+  resource: 'Tickets' | 'Users' | 'Reports' | 'Knowledge Base' | 'Departments' | 'System';
+  view: boolean;
+  create: boolean;
+  edit: boolean;
+  delete: boolean;
 }
 
 export interface AppNotification {

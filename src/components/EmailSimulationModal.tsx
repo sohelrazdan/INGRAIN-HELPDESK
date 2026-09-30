@@ -7,7 +7,7 @@ export const EmailSimulationModal: React.FC<{
 }> = ({ onNavigateToTicket }) => {
   const { activeEmailModal, setActiveEmailModal, currentUser, tickets } = useHelpDesk();
 
-  if (!activeEmailModal) return null;
+  if (!activeEmailModal || !currentUser) return null;
 
   const associatedTicket = activeEmailModal.ticketId 
     ? tickets.find(t => t.id === activeEmailModal.ticketId) 

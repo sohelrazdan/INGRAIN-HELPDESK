@@ -84,9 +84,9 @@ function HelpDeskAppContent() {
     setCurrentTab('raise-ticket');
   };
 
-  // If on login screen
-  if (currentTab === 'login') {
-    return <LoginPage onLoginSuccess={() => setCurrentTab('dashboard')} />;
+  // Enforce mandatory login before entering application
+  if (!currentUser) {
+    return <LoginPage />;
   }
 
   return (
@@ -240,7 +240,7 @@ function HelpDeskAppContent() {
           <span>Guides</span>
         </button>
 
-        {currentUser.role === 'admin' ? (
+        {currentUser.role === 'Super Admin' ? (
           <button
             onClick={() => setCurrentTab('analytics')}
             className={`flex flex-col items-center gap-0.5 ${currentTab === 'analytics' ? 'text-[#FF6B00] font-bold' : 'text-slate-500'}`}

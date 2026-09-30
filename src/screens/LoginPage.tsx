@@ -7,224 +7,412 @@ import {
   ShieldCheck, 
   Lock, 
   Mail, 
-  UserCheck, 
-  Layers, 
-  Laptop, 
-  Users, 
-  Receipt, 
-  Compass, 
-  CheckCircle2 
+  Eye, 
+  EyeOff, 
+  AlertCircle, 
+  KeyRound, 
+  X, 
+  CheckCircle2, 
+  HelpCircle,
+  Copy,
+  ChevronDown,
+  ChevronUp
 } from 'lucide-react';
-import { User } from '../types';
 
-export interface LoginPageProps {
-  onLoginSuccess: () => void;
-}
+export const LoginPage: React.FC = () => {
+  const { login } = useHelpDesk();
+  
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const [errorMessage, setErrorMessage] = useState('');
+  
+  // Forgot password modal state
+  const [showForgotModal, setShowForgotModal] = useState(false);
+  const [forgotEmail, setForgotEmail] = useState('');
+  const [forgotSubmitted, setForgotSubmitted] = useState(false);
 
-export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
-  const { users, setCurrentUser, currentUser } = useHelpDesk();
-  const [selectedEmail, setSelectedEmail] = useState(currentUser.email);
-  const [password, setPassword] = useState('••••••••••••');
-  const [errorMsg, setErrorMsg] = useState('');
+  // Quick directory reference drawer
+  const [showDirectoryHint, setShowDirectoryHint] = useState(false);
 
-  const handleManualLogin = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const found = users.find(u => u.email.toLowerCase() === selectedEmail.toLowerCase());
-    if (found) {
-      setCurrentUser(found);
-      onLoginSuccess();
-    } else {
-      setErrorMsg('User not found. Please select one of the registered Ingrain employees below.');
+    setErrorMessage('');
+    
+    if (!email.trim() || !password.trim()) {
+      setErrorMessage('Please enter both your corporate User ID / Email and password.');
+      return;
+    }
+
+    setIsLoading(true);
+    try {
+      const result = await login(email, password);
+      if (!result.success) {
+        setErrorMessage(result.error || 'Authentication failed. Please verify your credentials.');
+      }
+    } catch (err: any) {
+      setErrorMessage(err?.message || 'A network error occurred while connecting to the directory.');
+    } finally {
+      setIsLoading(false);
     }
   };
 
-  const handleQuickLogin = (user: User) => {
-    setCurrentUser(user);
-    onLoginSuccess();
+  const handleForgotSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!forgotEmail.trim()) return;
+    setForgotSubmitted(true);
+  };
+
+  const setDemoCredentials = (fillEmail: string, fillPass: string = 'Ingrain@2026') => {
+    setEmail(fillEmail);
+    setPassword(fillPass);
+    setErrorMessage('');
   };
 
   return (
     <div className="min-h-screen bg-slate-100 dark:bg-[#151B1E] flex flex-col justify-between bg-architectural-grid">
-      {/* Top micro bar */}
-      <div className="w-full border-b border-slate-200/80 dark:border-slate-800/80 bg-white/80 dark:bg-[#1E262B]/80 backdrop-blur-xs py-3 px-6">
+      
+      {/* Top Organization Header */}
+      <header className="w-full border-b border-slate-200/80 dark:border-slate-800/80 bg-white/90 dark:bg-[#1E262B]/90 backdrop-blur-xs py-3 px-6">
         <div className="max-w-6xl mx-auto flex items-center justify-between">
           <BrandLogo size="md" showSubtitle />
           <div className="flex items-center gap-2 text-xs text-slate-500 font-mono">
-            <span className="inline-block w-2 h-2 rounded-full bg-emerald-500"></span>
-            <span>Ingrain SSO Active</span>
+            <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
+            <span>Identity Directory Online</span>
           </div>
         </div>
-      </div>
+      </header>
 
-      {/* Main Login Body */}
-      <main className="flex-1 max-w-6xl mx-auto w-full px-4 sm:px-6 py-10 flex flex-col lg:flex-row items-center justify-center gap-10">
+      {/* Main Login Viewport */}
+      <main className="flex-1 max-w-6xl mx-auto w-full px-4 sm:px-6 py-8 sm:py-12 flex flex-col lg:flex-row items-center justify-center gap-10">
         
-        {/* Left Side: Editorial & Value Proposition */}
+        {/* Left Side: Corporate Presentation */}
         <div className="w-full lg:w-1/2 space-y-6">
           <div className="space-y-3">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#FF6B00]/10 border border-[#FF6B00]/20 text-[#FF6B00] text-xs font-semibold">
               <Building2 className="w-3.5 h-3.5" />
-              <span>Unified Enterprise Support System</span>
+              <span>Microsoft 365 Connected Architecture</span>
             </div>
             
             <h1 className="text-3xl sm:text-4xl font-extrabold text-[#263238] dark:text-white tracking-tight leading-tight">
-              One Digital Platform for All Ingrain Studio Requests
+              Ingrain Enterprise Support & HelpDesk Portal
             </h1>
 
-            <p className="text-slate-600 dark:text-slate-300 text-sm sm:text-base leading-relaxed">
-              Replacing scattered WhatsApp threads, phone calls, and buried email chains with structured tracking, automatic departmental assignment, and clear resolution timelines.
+            <p className="text-slate-600 dark:text-slate-300 text-xs sm:text-sm leading-relaxed">
+              Sign in with your organizational credentials to manage IT requests, HR procedures, facilities maintenance, and finance reimbursements.
             </p>
           </div>
 
-          {/* Key Pillars */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
-            <div className="p-4 rounded-xl bg-white dark:bg-[#1E262B] border border-slate-200 dark:border-slate-800 shadow-xs">
-              <div className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-2 mb-1">
-                <Laptop className="w-4 h-4 text-[#FF6B00]" />
-                <span>4 Dedicated Departments</span>
-              </div>
-              <p className="text-[12px] text-slate-500 dark:text-slate-400">
-                Direct routing to IT, HR, Admin, and Finance teams.
-              </p>
-            </div>
-
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
             <div className="p-4 rounded-xl bg-white dark:bg-[#1E262B] border border-slate-200 dark:border-slate-800 shadow-xs">
               <div className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-2 mb-1">
                 <ShieldCheck className="w-4 h-4 text-emerald-600" />
-                <span>Trackable SLA Resolution</span>
+                <span>Role-Based Access Control</span>
               </div>
-              <p className="text-[12px] text-slate-500 dark:text-slate-400">
-                Audited timeline with instant notifications and status receipts.
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                Segmented queues for Super Admin, IT, HR, Admin, Finance, and Studio Architects.
+              </p>
+            </div>
+
+            <div className="p-4 rounded-xl bg-white dark:bg-[#1E262B] border border-slate-200 dark:border-slate-800 shadow-xs">
+              <div className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-2 mb-1">
+                <KeyRound className="w-4 h-4 text-[#FF6B00]" />
+                <span>Encrypted Hashing</span>
+              </div>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                Secure SHA-256 salted credentials with persistent audit logs and login tracking.
               </p>
             </div>
           </div>
 
-          <div className="pt-2 text-xs text-slate-400 flex items-center gap-3">
-            <span>Mumbai Head Office</span>
-            <span>·</span>
-            <span>Studio Floor 3 & 4</span>
-            <span>·</span>
-            <span className="font-mono">v2.4 LTS</span>
+          {/* Quick Directory Reference Accordion */}
+          <div className="pt-2">
+            <button
+              onClick={() => setShowDirectoryHint(prev => !prev)}
+              className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors"
+            >
+              <HelpCircle className="w-3.5 h-3.5 text-[#FF6B00]" />
+              <span className="font-medium">Directory accounts & sample credentials</span>
+              {showDirectoryHint ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+            </button>
+
+            {showDirectoryHint && (
+              <div className="mt-3 p-3.5 rounded-xl bg-white dark:bg-[#1E262B] border border-slate-200 dark:border-slate-800 text-[11px] space-y-2.5 shadow-sm animate-in fade-in duration-100">
+                <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                  Click to populate login form:
+                </div>
+                
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <div
+                    onClick={() => setDemoCredentials('admin@ingrain.co', 'Admin@2026')}
+                    className="p-2 rounded-lg bg-slate-50 dark:bg-slate-900 hover:bg-orange-50/50 dark:hover:bg-orange-950/20 cursor-pointer border border-slate-200 dark:border-slate-700/60 transition-colors"
+                  >
+                    <span className="font-semibold text-purple-600 block">Super Admin (Rajesh Verma)</span>
+                    <span className="font-mono text-[10px] text-slate-500 block truncate">admin@ingrain.co</span>
+                    <span className="text-[10px] text-slate-400 font-mono">Pass: Admin@2026</span>
+                  </div>
+
+                  <div
+                    onClick={() => setDemoCredentials('sohel.shaikh@ingrain.co', 'Ingrain@2026')}
+                    className="p-2 rounded-lg bg-slate-50 dark:bg-slate-900 hover:bg-orange-50/50 dark:hover:bg-orange-950/20 cursor-pointer border border-slate-200 dark:border-slate-700/60 transition-colors"
+                  >
+                    <span className="font-semibold text-blue-600 block">IT Support (Sohel Shaikh)</span>
+                    <span className="font-mono text-[10px] text-slate-500 block truncate">sohel.shaikh@ingrain.co</span>
+                    <span className="text-[10px] text-slate-400 font-mono">Pass: Ingrain@2026</span>
+                  </div>
+
+                  <div
+                    onClick={() => setDemoCredentials('keshav.ramane@ingrain.co', 'Ingrain@2026')}
+                    className="p-2 rounded-lg bg-slate-50 dark:bg-slate-900 hover:bg-orange-50/50 dark:hover:bg-orange-950/20 cursor-pointer border border-slate-200 dark:border-slate-700/60 transition-colors"
+                  >
+                    <span className="font-semibold text-amber-600 block">Admin Support (Keshav Ramane)</span>
+                    <span className="font-mono text-[10px] text-slate-500 block truncate">keshav.ramane@ingrain.co</span>
+                    <span className="text-[10px] text-slate-400 font-mono">Pass: Ingrain@2026</span>
+                  </div>
+
+                  <div
+                    onClick={() => setDemoCredentials('nivas.c@ingrain.co', 'Ingrain@2026')}
+                    className="p-2 rounded-lg bg-slate-50 dark:bg-slate-900 hover:bg-orange-50/50 dark:hover:bg-orange-950/20 cursor-pointer border border-slate-200 dark:border-slate-700/60 transition-colors"
+                  >
+                    <span className="font-semibold text-emerald-600 block">HR Support (Nivas C.)</span>
+                    <span className="font-mono text-[10px] text-slate-500 block truncate">nivas.c@ingrain.co</span>
+                    <span className="text-[10px] text-slate-400 font-mono">Pass: Ingrain@2026</span>
+                  </div>
+
+                  <div
+                    onClick={() => setDemoCredentials('sachin.j@ingrain.co', 'Ingrain@2026')}
+                    className="p-2 rounded-lg bg-slate-50 dark:bg-slate-900 hover:bg-orange-50/50 dark:hover:bg-orange-950/20 cursor-pointer border border-slate-200 dark:border-slate-700/60 transition-colors"
+                  >
+                    <span className="font-semibold text-teal-600 block">Finance Support (Sachin J.)</span>
+                    <span className="font-mono text-[10px] text-slate-500 block truncate">sachin.j@ingrain.co</span>
+                    <span className="text-[10px] text-slate-400 font-mono">Pass: Ingrain@2026</span>
+                  </div>
+
+                  <div
+                    onClick={() => setDemoCredentials('ananya.rao@ingrain.co', 'Ingrain@2026')}
+                    className="p-2 rounded-lg bg-slate-50 dark:bg-slate-900 hover:bg-orange-50/50 dark:hover:bg-orange-950/20 cursor-pointer border border-slate-200 dark:border-slate-700/60 transition-colors"
+                  >
+                    <span className="font-semibold text-slate-700 dark:text-slate-300 block">Employee (Ananya Rao)</span>
+                    <span className="font-mono text-[10px] text-slate-500 block truncate">ananya.rao@ingrain.co</span>
+                    <span className="text-[10px] text-slate-400 font-mono">Pass: Ingrain@2026</span>
+                  </div>
+
+                  <div
+                    onClick={() => setDemoCredentials('rahul@gmail.com', 'Rahul@123')}
+                    className="p-2 rounded-lg bg-slate-50 dark:bg-slate-900 hover:bg-orange-50/50 dark:hover:bg-orange-950/20 cursor-pointer border border-slate-200 dark:border-slate-700/60 transition-colors"
+                  >
+                    <span className="font-semibold text-indigo-600 block">External / Gmail (Rahul S.)</span>
+                    <span className="font-mono text-[10px] text-slate-500 block truncate">rahul@gmail.com</span>
+                    <span className="text-[10px] text-slate-400 font-mono">Pass: Rahul@123</span>
+                  </div>
+
+                  <div
+                    onClick={() => setDemoCredentials('sarah.chen@outlook.com', 'Ingrain@2026')}
+                    className="p-2 rounded-lg bg-slate-50 dark:bg-slate-900 hover:bg-orange-50/50 dark:hover:bg-orange-950/20 cursor-pointer border border-slate-200 dark:border-slate-700/60 transition-colors"
+                  >
+                    <span className="font-semibold text-sky-600 block">External / Outlook (Sarah C.)</span>
+                    <span className="font-mono text-[10px] text-slate-500 block truncate">sarah.chen@outlook.com</span>
+                    <span className="text-[10px] text-slate-400 font-mono">Pass: Ingrain@2026</span>
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
         </div>
 
-        {/* Right Side: Login Box & Instant Role Switcher */}
+        {/* Right Side: Microsoft 365 Admin Center Styled Login Form */}
         <div className="w-full lg:w-1/2 max-w-md">
           <div className="bg-white dark:bg-[#1E262B] rounded-2xl shadow-xl border border-slate-200 dark:border-slate-800 p-6 sm:p-8 space-y-6">
-            <div>
-              <h2 className="text-lg font-bold text-[#263238] dark:text-white">
-                Sign in to Ingrain HelpDesk
+            
+            <div className="space-y-1">
+              <h2 className="text-xl font-bold text-[#263238] dark:text-white tracking-tight">
+                Sign in
               </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                Use your official company email or choose a verified test profile below.
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Private Enterprise Portal · Supports any Admin-approved email ID
               </p>
             </div>
 
-            {errorMsg && (
-              <div className="p-3 text-xs text-red-600 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg">
-                {errorMsg}
+            {errorMessage && (
+              <div className="p-3 text-xs text-red-600 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg flex items-start gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                <span>{errorMessage}</span>
               </div>
             )}
 
-            <form onSubmit={handleManualLogin} className="space-y-4 text-xs">
+            <form onSubmit={handleSubmit} className="space-y-4 text-xs">
+              
+              {/* User ID / Email Input */}
               <div>
                 <label className="block text-slate-700 dark:text-slate-300 font-semibold mb-1">
-                  Company Email
+                  User ID / Email
                 </label>
                 <div className="relative">
                   <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
                   <input
                     type="email"
-                    value={selectedEmail}
-                    onChange={e => setSelectedEmail(e.target.value)}
-                    placeholder="name@ingrainarchitects.com"
+                    value={email}
+                    onChange={e => setEmail(e.target.value)}
+                    placeholder="e.g. rahul@gmail.com, sohel.shaikh@ingrain.co"
+                    autoComplete="username"
                     required
                     className="w-full pl-9 pr-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-hidden focus:ring-1 focus:ring-[#FF6B00]"
                   />
                 </div>
               </div>
 
+              {/* Password Input */}
               <div>
-                <label className="block text-slate-700 dark:text-slate-300 font-semibold mb-1">
-                  Password (Single Sign-On)
-                </label>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="block text-slate-700 dark:text-slate-300 font-semibold">
+                    Password
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setForgotEmail(email);
+                      setShowForgotModal(true);
+                      setForgotSubmitted(false);
+                    }}
+                    className="text-[11px] text-[#FF6B00] hover:underline font-medium"
+                  >
+                    Forgot password?
+                  </button>
+                </div>
                 <div className="relative">
                   <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
                   <input
-                    type="password"
+                    type={showPassword ? 'text' : 'password'}
                     value={password}
                     onChange={e => setPassword(e.target.value)}
+                    placeholder="Enter password"
+                    autoComplete="current-password"
                     required
-                    className="w-full pl-9 pr-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-hidden focus:ring-1 focus:ring-[#FF6B00]"
+                    className="w-full pl-9 pr-10 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-hidden focus:ring-1 focus:ring-[#FF6B00]"
                   />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(prev => !prev)}
+                    className="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                    title={showPassword ? 'Hide password' : 'Show password'}
+                  >
+                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
                 </div>
               </div>
 
+              {/* Sign In CTA */}
               <button
                 type="submit"
-                className="w-full flex items-center justify-center gap-2 py-2.5 px-4 bg-[#FF6B00] hover:bg-[#e05e00] text-white font-semibold rounded-lg transition-colors shadow-xs"
+                disabled={isLoading}
+                className="w-full flex items-center justify-center gap-2 py-2.5 px-4 bg-[#FF6B00] hover:bg-[#e05e00] text-white font-semibold rounded-lg transition-colors shadow-xs disabled:opacity-50"
               >
-                <span>Sign In to Portal</span>
-                <ArrowRight className="w-4 h-4" />
+                {isLoading ? (
+                  <span>Authenticating...</span>
+                ) : (
+                  <>
+                    <span>Sign In</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </>
+                )}
               </button>
             </form>
 
-            {/* Quick Persona Picker (Essential for verifying all 3 user types!) */}
-            <div className="pt-4 border-t border-slate-100 dark:border-slate-800 space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-                  Instant One-Click Login
-                </span>
-                <span className="text-[10px] text-slate-400 font-mono">3 Roles</span>
+            <div className="pt-4 border-t border-slate-100 dark:border-slate-800 text-[11px] text-slate-400 space-y-1">
+              <div className="flex items-center gap-1.5">
+                <ShieldCheck className="w-3.5 h-3.5 text-slate-400" />
+                <span>Protected by Ingrain Directory Services</span>
               </div>
-
-              <div className="grid grid-cols-1 gap-2 max-h-56 overflow-y-auto pr-1">
-                {users.map(u => {
-                  const roleBadge = 
-                    u.role === 'admin' ? 'bg-purple-100 text-purple-700 dark:bg-purple-950 dark:text-purple-300' :
-                    u.role === 'agent' ? 'bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300' :
-                    'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300';
-
-                  return (
-                    <button
-                      key={u.id}
-                      type="button"
-                      onClick={() => handleQuickLogin(u)}
-                      className="w-full flex items-center justify-between p-2.5 rounded-lg border border-slate-200 dark:border-slate-800 hover:border-[#FF6B00] dark:hover:border-[#FF6B00] hover:bg-orange-50/30 dark:hover:bg-orange-950/10 transition-all text-left group"
-                    >
-                      <div className="flex items-center gap-2.5 truncate">
-                        <div className="w-7 h-7 rounded bg-[#263238] dark:bg-slate-700 text-white flex items-center justify-center font-bold text-xs shrink-0">
-                          {u.name.split(' ').map(n => n[0]).join('')}
-                        </div>
-                        <div className="truncate">
-                          <div className="text-xs font-semibold text-slate-900 dark:text-white truncate">
-                            {u.name}
-                          </div>
-                          <div className="text-[10px] text-slate-400 truncate">
-                            {u.designation}
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        <span className={`text-[10px] font-semibold px-2 py-0.5 rounded capitalize ${roleBadge}`}>
-                          {u.role}
-                        </span>
-                        <ArrowRight className="w-3.5 h-3.5 text-slate-300 group-hover:text-[#FF6B00] transition-colors" />
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
+              <p>For credentials provisioning or reset, contact your department administrator.</p>
             </div>
+
           </div>
         </div>
 
       </main>
 
+      {/* Forgot Password Modal */}
+      {showForgotModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-100">
+          <div className="w-full max-w-md bg-white dark:bg-[#1E262B] rounded-xl shadow-2xl border border-slate-200 dark:border-slate-800 p-6 space-y-4 text-xs">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                Reset Organization Password
+              </h3>
+              <button
+                onClick={() => setShowForgotModal(false)}
+                className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {forgotSubmitted ? (
+              <div className="space-y-4 py-2 text-center">
+                <div className="w-12 h-12 rounded-full bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 flex items-center justify-center mx-auto">
+                  <CheckCircle2 className="w-6 h-6" />
+                </div>
+                <div className="space-y-1">
+                  <h4 className="font-bold text-slate-900 dark:text-white text-sm">
+                    Password Reset Instructions Sent
+                  </h4>
+                  <p className="text-slate-500 text-[11px] max-w-xs mx-auto">
+                    If <strong className="text-slate-800 dark:text-slate-200">{forgotEmail}</strong> matches an active organizational account, a temporary security token and instructions have been dispatched.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowForgotModal(false)}
+                  className="w-full py-2 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold rounded-lg"
+                >
+                  Return to Sign In
+                </button>
+              </div>
+            ) : (
+              <form onSubmit={handleForgotSubmit} className="space-y-3">
+                <p className="text-slate-500 dark:text-slate-400 leading-relaxed">
+                  Enter your registered User ID / Email address. We will verify your account against the organization directory.
+                </p>
+
+                <div>
+                  <label className="block text-slate-700 dark:text-slate-300 font-semibold mb-1">
+                    Registered Email ID
+                  </label>
+                  <input
+                    type="email"
+                    value={forgotEmail}
+                    onChange={e => setForgotEmail(e.target.value)}
+                    placeholder="e.g. user@gmail.com, sohel.shaikh@ingrain.co"
+                    required
+                    className="w-full p-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-white"
+                  />
+                </div>
+
+                <div className="flex justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+                  <button
+                    type="button"
+                    onClick={() => setShowForgotModal(false)}
+                    className="px-3 py-1.5 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="px-4 py-1.5 bg-[#FF6B00] hover:bg-[#e05e00] text-white font-semibold rounded-lg"
+                  >
+                    Send Reset Link
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* Footer */}
       <footer className="py-4 text-center text-xs text-slate-400 border-t border-slate-200 dark:border-slate-800/80 bg-white/50 dark:bg-[#1E262B]/50">
-        Ingrain Architects HelpDesk · Confidential Internal Platform · IT, HR, Admin & Finance Support
+        Ingrain Architects HelpDesk · Microsoft 365 Admin Center Integration · Confidential Internal Directory
       </footer>
     </div>
   );

@@ -51,6 +51,8 @@ export const TicketDetailsPage: React.FC<TicketDetailsPageProps> = ({ ticketId, 
 
   const ticket = tickets.find(t => t.id === ticketId);
 
+  if (!currentUser) return null;
+
   if (!ticket) {
     return (
       <div className="p-8 text-center bg-white dark:bg-[#1E262B] rounded-xl border border-slate-200 dark:border-slate-800 space-y-4">
@@ -66,11 +68,16 @@ export const TicketDetailsPage: React.FC<TicketDetailsPageProps> = ({ ticketId, 
     );
   }
 
-  const isAgentOrAdmin = currentUser.role === 'agent' || currentUser.role === 'admin';
+  const isSuperAdmin = currentUser.role === 'Super Admin';
+  const isAgent = currentUser.role.includes('Agent');
+  const isAgentOrAdmin = isSuperAdmin || isAgent;
   const isRequester = currentUser.id === ticket.employeeId;
 
   // Department agents for reassignment
-  const departmentAgents = users.filter(u => u.role === 'agent');
+  const departmentAgents = users.filter(u => 
+    (u.role.includes('Agent') || u.role === 'Super Admin') && 
+    (u.department === ticket.department || isSuperAdmin)
+  );
 
   const handleStatusChangeRequest = (newStatus: TicketStatus) => {
     if (newStatus === 'Resolved' || newStatus === 'Closed') {

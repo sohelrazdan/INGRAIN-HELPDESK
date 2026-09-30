@@ -36,14 +36,34 @@ export const DepartmentDashboard: React.FC<DepartmentDashboardProps> = ({
     assignTicket 
   } = useHelpDesk();
 
-  // If user is a department agent, default to their department; else IT Support
-  const defaultDept = departments.some(d => d.name === currentUser.department)
-    ? (currentUser.department as DepartmentType)
-    : 'IT Support';
+  // Determine authorized department for agent
+  const isSuperAdmin = currentUser?.role === 'Super Admin';
+  const agentRoleDeptMap: Record<string, DepartmentType> = {
+    'IT Support Agent': 'IT Support',
+    'HR Support Agent': 'HR Support',
+    'Admin Support Agent': 'Admin Support',
+    'Finance Support Agent': 'Finance Support'
+  };
 
-  const [activeDept, setActiveDept] = useState<DepartmentType>(defaultDept);
+  const forcedDept = currentUser?.role ? agentRoleDeptMap[currentUser.role] : undefined;
+  const initialDept = forcedDept || 'IT Support';
+
+  const [activeDept, setActiveDept] = useState<DepartmentType>(initialDept);
   const [activeQueueTab, setActiveQueueTab] = useState<'all' | 'unassigned' | 'in-progress' | 'waiting' | 'resolved'>('all');
   const [searchFilter, setSearchFilter] = useState('');
+
+  if (currentUser?.role === 'Employee') {
+    return (
+      <div className="bg-white dark:bg-[#1E262B] p-10 rounded-2xl border border-slate-200 dark:border-slate-800 text-center space-y-3 max-w-md mx-auto my-12 shadow-sm">
+        <h3 className="text-sm font-bold text-slate-800 dark:text-slate-200">
+          Department Queue Access Required
+        </h3>
+        <p className="text-xs text-slate-500">
+          As an employee, your requests are tracked under &apos;My Requests&apos;. Department triage queues are reserved for support agents.
+        </p>
+      </div>
+    );
+  }
 
   const deptInfo = departments.find(d => d.name === activeDept);
   const deptTickets = tickets.filter(t => t.department === activeDept);
@@ -78,7 +98,7 @@ export const DepartmentDashboard: React.FC<DepartmentDashboardProps> = ({
     'Finance Support': <Receipt className="w-4 h-4" />
   };
 
-  const currentDeptAgents = users.filter(u => u.role === 'agent' && u.department === activeDept);
+  const currentDeptAgents = users.filter(u => (u.role.includes('Agent') || u.role === 'Super Admin') && (u.department === activeDept || isSuperAdmin));
 
   return (
     <div className="space-y-6 animate-in fade-in duration-150">
@@ -103,34 +123,41 @@ export const DepartmentDashboard: React.FC<DepartmentDashboardProps> = ({
           </p>
         </div>
 
-        {/* Department Switcher Tabs */}
-        <div className="flex items-center gap-1.5 p-1 bg-slate-100 dark:bg-slate-900 rounded-xl overflow-x-auto text-xs">
-          {departments.map(dept => {
-            const isSelected = activeDept === dept.name;
-            const count = tickets.filter(t => t.department === dept.name && !['Resolved', 'Closed'].includes(t.status)).length;
-            return (
-              <button
-                key={dept.name}
-                onClick={() => setActiveDept(dept.name)}
-                className={`flex items-center gap-2 px-3 py-1.5 rounded-lg font-semibold transition-all whitespace-nowrap ${
-                  isSelected
-                    ? 'bg-white dark:bg-slate-800 text-[#FF6B00] shadow-xs'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                }`}
-              >
-                {departmentIcons[dept.name]}
-                <span>{dept.name.replace(' Support', '')}</span>
-                {count > 0 && (
-                  <span className={`text-[10px] font-mono px-1.5 py-0.2 rounded-full ${
-                    isSelected ? 'bg-[#FF6B00]/10 text-[#FF6B00]' : 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300'
-                  }`}>
-                    {count}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </div>
+        {/* Department Switcher Tabs (Super Admin can switch, Agent sees assigned department) */}
+        {isSuperAdmin ? (
+          <div className="flex items-center gap-1.5 p-1 bg-slate-100 dark:bg-slate-900 rounded-xl overflow-x-auto text-xs">
+            {departments.map(dept => {
+              const isSelected = activeDept === dept.name;
+              const count = tickets.filter(t => t.department === dept.name && !['Resolved', 'Closed'].includes(t.status)).length;
+              return (
+                <button
+                  key={dept.name}
+                  onClick={() => setActiveDept(dept.name)}
+                  className={`flex items-center gap-2 px-3 py-1.5 rounded-lg font-semibold transition-all whitespace-nowrap ${
+                    isSelected
+                      ? 'bg-white dark:bg-slate-800 text-[#FF6B00] shadow-xs'
+                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                  }`}
+                >
+                  {departmentIcons[dept.name]}
+                  <span>{dept.name.replace(' Support', '')}</span>
+                  {count > 0 && (
+                    <span className={`text-[10px] font-mono px-1.5 py-0.2 rounded-full ${
+                      isSelected ? 'bg-[#FF6B00]/10 text-[#FF6B00]' : 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300'
+                    }`}>
+                      {count}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-semibold text-slate-800 dark:text-slate-200">
+            {departmentIcons[activeDept]}
+            <span>{activeDept} Authorized Queue</span>
+          </div>
+        )}
       </div>
 
       {/* METRIC COUNTERS */}
@@ -354,7 +381,7 @@ export const DepartmentDashboard: React.FC<DepartmentDashboardProps> = ({
                         className="py-1 px-2 text-xs rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-700 dark:text-slate-300 focus:outline-hidden"
                       >
                         <option value="">Unassigned</option>
-                        {users.filter(u => u.role === 'agent').map(ag => (
+                        {users.filter(u => (u.role.includes('Agent') || u.role === 'Super Admin') && (u.department === activeDept || isSuperAdmin)).map(ag => (
                           <option key={ag.id} value={ag.id}>
                             {ag.name}
                           </option>
