@@ -4,6 +4,8 @@ export type AppRole =
   | 'HR Support Agent' 
   | 'Admin Support Agent' 
   | 'Finance Support Agent' 
+  | 'Contracts Support Agent' 
+  | 'Travel Desk Agent'
   | 'Employee';
 
 export type UserRole = 'employee' | 'agent' | 'admin';
@@ -14,7 +16,9 @@ export type DepartmentType =
   | 'IT Support' 
   | 'HR Support' 
   | 'Admin Support' 
-  | 'Finance Support';
+  | 'Finance Support'
+  | 'Contracts'
+  | 'Travel Desk';
 
 export type TicketPriority = 'Low' | 'Medium' | 'High' | 'Critical';
 
@@ -23,8 +27,11 @@ export type TicketStatus =
   | 'Assigned' 
   | 'In Progress' 
   | 'Waiting for Employee' 
+  | 'Waiting for Vendor'
+  | 'On Hold'
   | 'Resolved' 
-  | 'Closed';
+  | 'Closed'
+  | 'Reopened';
 
 export interface User {
   id: string; // User ID

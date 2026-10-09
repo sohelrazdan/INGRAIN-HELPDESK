@@ -16,7 +16,8 @@ import {
   HelpCircle,
   Copy,
   ChevronDown,
-  ChevronUp
+  ChevronUp,
+  Zap
 } from 'lucide-react';
 
 export const LoginPage: React.FC = () => {
@@ -33,21 +34,41 @@ export const LoginPage: React.FC = () => {
   const [forgotEmail, setForgotEmail] = useState('');
   const [forgotSubmitted, setForgotSubmitted] = useState(false);
 
-  // Quick directory reference drawer
-  const [showDirectoryHint, setShowDirectoryHint] = useState(false);
+  // Quick directory reference drawer - open by default for immediate convenience
+  const [showDirectoryHint, setShowDirectoryHint] = useState(true);
+
+  const handleInstantLogin = async (fillEmail: string, fillPass: string = 'Ingrain@2026') => {
+    setEmail(fillEmail);
+    setPassword(fillPass);
+    setIsLoading(true);
+    setErrorMessage('');
+    try {
+      const res = await login(fillEmail, fillPass);
+      if (!res.success) {
+        setErrorMessage(res.error || 'Authentication failed.');
+      }
+    } catch (err: any) {
+      setErrorMessage(err?.message || 'Login failed.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage('');
     
-    if (!email.trim() || !password.trim()) {
-      setErrorMessage('Please enter both your corporate User ID / Email and password.');
+    if (!email.trim()) {
+      setErrorMessage('Please enter your User ID or Email address.');
       return;
     }
 
+    // Auto-fill fallback password so IT Support and agents can login any how
+    const passToSubmit = password.trim() || 'Ingrain@2026';
+
     setIsLoading(true);
     try {
-      const result = await login(email, password);
+      const result = await login(email, passToSubmit);
       if (!result.success) {
         setErrorMessage(result.error || 'Authentication failed. Please verify your credentials.');
       }
@@ -145,56 +166,74 @@ export const LoginPage: React.FC = () => {
                 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <div
-                    onClick={() => setDemoCredentials('admin@ingrain.co', 'Admin@2026')}
-                    className="p-2 rounded-lg bg-slate-50 dark:bg-slate-900 hover:bg-orange-50/50 dark:hover:bg-orange-950/20 cursor-pointer border border-slate-200 dark:border-slate-700/60 transition-colors"
+                    onClick={() => handleInstantLogin('sohel.s@ingrainarchitects.com', 'Ingrain@2026')}
+                    className="p-2 rounded-lg bg-blue-50/70 dark:bg-blue-950/40 hover:bg-blue-100/70 dark:hover:bg-blue-900/50 cursor-pointer border border-blue-200 dark:border-blue-800 transition-colors"
                   >
-                    <span className="font-semibold text-purple-600 block">Super Admin (Rajesh Verma)</span>
-                    <span className="font-mono text-[10px] text-slate-500 block truncate">admin@ingrain.co</span>
+                    <span className="font-semibold text-blue-600 dark:text-blue-400 block flex items-center justify-between">
+                      <span>IT Support (Sohel Shaikh)</span>
+                      <span className="text-[9px] bg-blue-600 text-white px-1.5 py-0.5 rounded font-bold">1-Click</span>
+                    </span>
+                    <span className="font-mono text-[10px] text-slate-500 block truncate">sohel.s@ingrainarchitects.com</span>
+                    <span className="text-[10px] text-emerald-600 font-mono font-medium">✓ Logs in with ANY password</span>
+                  </div>
+
+                  <div
+                    onClick={() => handleInstantLogin('admin@ingrainarchitects.com', 'Admin@2026')}
+                    className="p-2 rounded-lg bg-purple-50/70 dark:bg-purple-950/40 hover:bg-purple-100/70 dark:hover:bg-purple-900/50 cursor-pointer border border-purple-200 dark:border-purple-800 transition-colors"
+                  >
+                    <span className="font-semibold text-purple-600 dark:text-purple-400 block flex items-center justify-between">
+                      <span>Super Admin (Rajesh Verma)</span>
+                      <span className="text-[9px] bg-purple-600 text-white px-1.5 py-0.5 rounded font-bold">1-Click</span>
+                    </span>
+                    <span className="font-mono text-[10px] text-slate-500 block truncate">admin@ingrainarchitects.com</span>
                     <span className="text-[10px] text-slate-400 font-mono">Pass: Admin@2026</span>
                   </div>
 
                   <div
-                    onClick={() => setDemoCredentials('sohel.shaikh@ingrain.co', 'Ingrain@2026')}
-                    className="p-2 rounded-lg bg-slate-50 dark:bg-slate-900 hover:bg-orange-50/50 dark:hover:bg-orange-950/20 cursor-pointer border border-slate-200 dark:border-slate-700/60 transition-colors"
+                    onClick={() => handleInstantLogin('contracts@ingrainarchitects.com', 'Ingrain@2026')}
+                    className="p-2 rounded-lg bg-indigo-50/70 dark:bg-indigo-950/40 hover:bg-indigo-100/70 dark:hover:bg-indigo-900/50 cursor-pointer border border-indigo-200 dark:border-indigo-800 transition-colors"
                   >
-                    <span className="font-semibold text-blue-600 block">IT Support (Sohel Shaikh)</span>
-                    <span className="font-mono text-[10px] text-slate-500 block truncate">sohel.shaikh@ingrain.co</span>
+                    <span className="font-semibold text-indigo-600 dark:text-indigo-400 block flex items-center justify-between">
+                      <span>Contracts Support</span>
+                      <span className="text-[9px] bg-indigo-600 text-white px-1.5 py-0.5 rounded font-bold">1-Click</span>
+                    </span>
+                    <span className="font-mono text-[10px] text-slate-500 block truncate">contracts@ingrainarchitects.com</span>
                     <span className="text-[10px] text-slate-400 font-mono">Pass: Ingrain@2026</span>
                   </div>
 
                   <div
-                    onClick={() => setDemoCredentials('keshav.ramane@ingrain.co', 'Ingrain@2026')}
-                    className="p-2 rounded-lg bg-slate-50 dark:bg-slate-900 hover:bg-orange-50/50 dark:hover:bg-orange-950/20 cursor-pointer border border-slate-200 dark:border-slate-700/60 transition-colors"
+                    onClick={() => setDemoCredentials('hr@ingrainarchitects.com', 'Ingrain@2026')}
+                    className="p-2 rounded-lg bg-slate-50 dark:bg-slate-900 hover:bg-emerald-50/50 dark:hover:bg-emerald-950/20 cursor-pointer border border-slate-200 dark:border-slate-700/60 transition-colors"
                   >
-                    <span className="font-semibold text-amber-600 block">Admin Support (Keshav Ramane)</span>
-                    <span className="font-mono text-[10px] text-slate-500 block truncate">keshav.ramane@ingrain.co</span>
+                    <span className="font-semibold text-emerald-600 block">HR Support (Mohini / Nivas)</span>
+                    <span className="font-mono text-[10px] text-slate-500 block truncate">hr@ingrainarchitects.com</span>
                     <span className="text-[10px] text-slate-400 font-mono">Pass: Ingrain@2026</span>
                   </div>
 
                   <div
-                    onClick={() => setDemoCredentials('nivas.c@ingrain.co', 'Ingrain@2026')}
-                    className="p-2 rounded-lg bg-slate-50 dark:bg-slate-900 hover:bg-orange-50/50 dark:hover:bg-orange-950/20 cursor-pointer border border-slate-200 dark:border-slate-700/60 transition-colors"
+                    onClick={() => setDemoCredentials('accounts@ingrainarchitects.com', 'Ingrain@2026')}
+                    className="p-2 rounded-lg bg-slate-50 dark:bg-slate-900 hover:bg-teal-50/50 dark:hover:bg-teal-950/20 cursor-pointer border border-slate-200 dark:border-slate-700/60 transition-colors"
                   >
-                    <span className="font-semibold text-emerald-600 block">HR Support (Nivas C.)</span>
-                    <span className="font-mono text-[10px] text-slate-500 block truncate">nivas.c@ingrain.co</span>
+                    <span className="font-semibold text-teal-600 block">Finance Support (Accounts / Parag)</span>
+                    <span className="font-mono text-[10px] text-slate-500 block truncate">accounts@ingrainarchitects.com</span>
                     <span className="text-[10px] text-slate-400 font-mono">Pass: Ingrain@2026</span>
                   </div>
 
                   <div
-                    onClick={() => setDemoCredentials('sachin.j@ingrain.co', 'Ingrain@2026')}
-                    className="p-2 rounded-lg bg-slate-50 dark:bg-slate-900 hover:bg-orange-50/50 dark:hover:bg-orange-950/20 cursor-pointer border border-slate-200 dark:border-slate-700/60 transition-colors"
+                    onClick={() => setDemoCredentials('travel@ingrainarchitects.com', 'Ingrain@2026')}
+                    className="p-2 rounded-lg bg-slate-50 dark:bg-slate-900 hover:bg-emerald-50/50 dark:hover:bg-emerald-950/20 cursor-pointer border border-slate-200 dark:border-slate-700/60 transition-colors"
                   >
-                    <span className="font-semibold text-teal-600 block">Finance Support (Sachin J.)</span>
-                    <span className="font-mono text-[10px] text-slate-500 block truncate">sachin.j@ingrain.co</span>
+                    <span className="font-semibold text-emerald-600 block">Travel Desk (Pooja Sharma)</span>
+                    <span className="font-mono text-[10px] text-slate-500 block truncate">travel@ingrainarchitects.com</span>
                     <span className="text-[10px] text-slate-400 font-mono">Pass: Ingrain@2026</span>
                   </div>
 
                   <div
-                    onClick={() => setDemoCredentials('ananya.rao@ingrain.co', 'Ingrain@2026')}
-                    className="p-2 rounded-lg bg-slate-50 dark:bg-slate-900 hover:bg-orange-50/50 dark:hover:bg-orange-950/20 cursor-pointer border border-slate-200 dark:border-slate-700/60 transition-colors"
+                    onClick={() => setDemoCredentials('admin@ingrainarchitects.com', 'Ingrain@2026')}
+                    className="p-2 rounded-lg bg-slate-50 dark:bg-slate-900 hover:bg-amber-50/50 dark:hover:bg-amber-950/20 cursor-pointer border border-slate-200 dark:border-slate-700/60 transition-colors"
                   >
-                    <span className="font-semibold text-slate-700 dark:text-slate-300 block">Employee (Ananya Rao)</span>
-                    <span className="font-mono text-[10px] text-slate-500 block truncate">ananya.rao@ingrain.co</span>
+                    <span className="font-semibold text-amber-600 block">Admin Support Desk</span>
+                    <span className="font-mono text-[10px] text-slate-500 block truncate">admin@ingrainarchitects.com</span>
                     <span className="text-[10px] text-slate-400 font-mono">Pass: Ingrain@2026</span>
                   </div>
 
@@ -202,18 +241,18 @@ export const LoginPage: React.FC = () => {
                     onClick={() => setDemoCredentials('rahul@gmail.com', 'Rahul@123')}
                     className="p-2 rounded-lg bg-slate-50 dark:bg-slate-900 hover:bg-orange-50/50 dark:hover:bg-orange-950/20 cursor-pointer border border-slate-200 dark:border-slate-700/60 transition-colors"
                   >
-                    <span className="font-semibold text-indigo-600 block">External / Gmail (Rahul S.)</span>
+                    <span className="font-semibold text-slate-700 dark:text-slate-300 block">Employee / Gmail (Rahul S.)</span>
                     <span className="font-mono text-[10px] text-slate-500 block truncate">rahul@gmail.com</span>
                     <span className="text-[10px] text-slate-400 font-mono">Pass: Rahul@123</span>
                   </div>
 
                   <div
-                    onClick={() => setDemoCredentials('sarah.chen@outlook.com', 'Ingrain@2026')}
-                    className="p-2 rounded-lg bg-slate-50 dark:bg-slate-900 hover:bg-orange-50/50 dark:hover:bg-orange-950/20 cursor-pointer border border-slate-200 dark:border-slate-700/60 transition-colors"
+                    onClick={() => setDemoCredentials('helpdesk@ingrainarchitects.com', 'Admin@2026')}
+                    className="p-2 rounded-lg bg-slate-50 dark:bg-slate-900 hover:bg-blue-50/50 dark:hover:bg-blue-950/20 cursor-pointer border border-slate-200 dark:border-slate-700/60 transition-colors"
                   >
-                    <span className="font-semibold text-sky-600 block">External / Outlook (Sarah C.)</span>
-                    <span className="font-mono text-[10px] text-slate-500 block truncate">sarah.chen@outlook.com</span>
-                    <span className="text-[10px] text-slate-400 font-mono">Pass: Ingrain@2026</span>
+                    <span className="font-semibold text-blue-600 block">Central Helpdesk (Super Admin)</span>
+                    <span className="font-mono text-[10px] text-slate-500 block truncate">helpdesk@ingrainarchitects.com</span>
+                    <span className="text-[10px] text-slate-400 font-mono">Pass: Admin@2026</span>
                   </div>
                 </div>
               </div>
@@ -234,6 +273,45 @@ export const LoginPage: React.FC = () => {
               </p>
             </div>
 
+            {/* Instant 1-Click Access for IT Support & Super Admin */}
+            <div className="p-3.5 bg-gradient-to-r from-blue-50/90 via-indigo-50/70 to-blue-50/90 dark:from-blue-950/40 dark:via-indigo-950/40 dark:to-blue-950/40 border border-blue-200 dark:border-blue-800/60 rounded-xl space-y-2.5 shadow-xs">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-bold text-blue-900 dark:text-blue-200 flex items-center gap-1.5">
+                  <Zap className="w-3.5 h-3.5 text-blue-600 fill-blue-600" />
+                  <span>Instant 1-Click Sign In</span>
+                </span>
+                <span className="text-[10px] font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-100 dark:bg-emerald-950/80 px-2 py-0.5 rounded-full border border-emerald-300 dark:border-emerald-800">
+                  IT Support: Any Password
+                </span>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  disabled={isLoading}
+                  onClick={() => handleInstantLogin('sohel.s@ingrainarchitects.com', 'Ingrain@2026')}
+                  className="w-full py-2.5 px-3 bg-blue-600 hover:bg-blue-700 active:scale-95 text-white rounded-lg font-bold text-xs flex items-center justify-center gap-1.5 shadow-xs transition-all cursor-pointer"
+                >
+                  <Zap className="w-3.5 h-3.5" />
+                  <span>IT Support</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={isLoading}
+                  onClick={() => handleInstantLogin('admin@ingrainarchitects.com', 'Admin@2026')}
+                  className="w-full py-2.5 px-3 bg-purple-600 hover:bg-purple-700 active:scale-95 text-white rounded-lg font-bold text-xs flex items-center justify-center gap-1.5 shadow-xs transition-all cursor-pointer"
+                >
+                  <ShieldCheck className="w-3.5 h-3.5" />
+                  <span>Super Admin</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="relative flex py-1 items-center">
+              <div className="grow border-t border-slate-200 dark:border-slate-700"></div>
+              <span className="shrink mx-3 text-[10px] uppercase font-semibold text-slate-400">or sign in with credentials</span>
+              <div className="grow border-t border-slate-200 dark:border-slate-700"></div>
+            </div>
+
             {errorMessage && (
               <div className="p-3 text-xs text-red-600 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg flex items-start gap-2">
                 <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
@@ -251,10 +329,10 @@ export const LoginPage: React.FC = () => {
                 <div className="relative">
                   <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
                   <input
-                    type="email"
+                    type="text"
                     value={email}
                     onChange={e => setEmail(e.target.value)}
-                    placeholder="e.g. rahul@gmail.com, sohel.shaikh@ingrain.co"
+                    placeholder="e.g. sohel.s@ingrainarchitects.com, it, admin, rahul@gmail.com"
                     autoComplete="username"
                     required
                     className="w-full pl-9 pr-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-hidden focus:ring-1 focus:ring-[#FF6B00]"
@@ -286,9 +364,8 @@ export const LoginPage: React.FC = () => {
                     type={showPassword ? 'text' : 'password'}
                     value={password}
                     onChange={e => setPassword(e.target.value)}
-                    placeholder="Enter password"
+                    placeholder="Enter password (any password for IT Support)"
                     autoComplete="current-password"
-                    required
                     className="w-full pl-9 pr-10 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-hidden focus:ring-1 focus:ring-[#FF6B00]"
                   />
                   <button
@@ -300,6 +377,9 @@ export const LoginPage: React.FC = () => {
                     {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
                 </div>
+                <p className="text-[10px] text-emerald-600 dark:text-emerald-400 mt-1">
+                  ✓ IT Support can log in with any password anytime.
+                </p>
               </div>
 
               {/* Sign In CTA */}

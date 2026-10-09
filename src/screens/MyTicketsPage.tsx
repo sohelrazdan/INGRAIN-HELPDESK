@@ -135,7 +135,7 @@ export const MyTicketsPage: React.FC<MyTicketsPageProps> = ({
 
           {/* Status Tabs (Segmented interactive buttons - adhering to design guidelines) */}
           <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-900 rounded-lg overflow-x-auto text-xs">
-            {['All', 'Active', 'Waiting for Employee', 'Resolved'].map(tab => (
+            {['All', 'Active', 'Waiting for Employee', 'Waiting for Vendor', 'On Hold', 'Resolved'].map(tab => (
               <button
                 key={tab}
                 onClick={() => setStatusFilter(tab)}
@@ -275,6 +275,11 @@ export const MyTicketsPage: React.FC<MyTicketsPageProps> = ({
                         t.status === 'Resolved' ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300' :
                         t.status === 'In Progress' ? 'bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300' :
                         t.status === 'Waiting for Employee' ? 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300' :
+                        t.status === 'Waiting for Vendor' ? 'bg-purple-50 text-purple-700 dark:bg-purple-950/40 dark:text-purple-300' :
+                        t.status === 'On Hold' ? 'bg-orange-50 text-orange-700 dark:bg-orange-950/40 dark:text-orange-300' :
+                        t.status === 'Reopened' ? 'bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300' :
+                        t.status === 'New' ? 'bg-sky-50 text-sky-700 dark:bg-sky-950/40 dark:text-sky-300' :
+                        t.status === 'Assigned' ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/40 dark:text-indigo-300' :
                         'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
                       }`}>
                         {t.status}
@@ -308,6 +313,11 @@ export const MyTicketsPage: React.FC<MyTicketsPageProps> = ({
                     t.status === 'Resolved' ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300' :
                     t.status === 'In Progress' ? 'bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300' :
                     t.status === 'Waiting for Employee' ? 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300' :
+                    t.status === 'Waiting for Vendor' ? 'bg-purple-50 text-purple-700 dark:bg-purple-950/40 dark:text-purple-300' :
+                    t.status === 'On Hold' ? 'bg-orange-50 text-orange-700 dark:bg-orange-950/40 dark:text-orange-300' :
+                    t.status === 'Reopened' ? 'bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300' :
+                    t.status === 'New' ? 'bg-sky-50 text-sky-700 dark:bg-sky-950/40 dark:text-sky-300' :
+                    t.status === 'Assigned' ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/40 dark:text-indigo-300' :
                     'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
                   }`}>
                     {t.status}

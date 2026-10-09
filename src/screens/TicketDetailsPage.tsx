@@ -18,7 +18,8 @@ import {
   AlertTriangle,
   Building,
   Calendar,
-  X
+  X,
+  RotateCcw
 } from 'lucide-react';
 
 interface TicketDetailsPageProps {
@@ -37,6 +38,7 @@ export const TicketDetailsPage: React.FC<TicketDetailsPageProps> = ({ ticketId, 
     addComment, 
     rateTicket, 
     closeTicket,
+    reopenTicket,
     setActiveEmailModal,
     notifications
   } = useHelpDesk();
@@ -45,6 +47,8 @@ export const TicketDetailsPage: React.FC<TicketDetailsPageProps> = ({ ticketId, 
   const [isInternalNote, setIsInternalNote] = useState(false);
   const [resolutionNotes, setResolutionNotes] = useState('');
   const [showStatusModal, setShowStatusModal] = useState(false);
+  const [showReopenModal, setShowReopenModal] = useState(false);
+  const [reopenReason, setReopenReason] = useState('');
   const [pendingStatus, setPendingStatus] = useState<TicketStatus | null>(null);
   const [attachments, setAttachments] = useState<TicketAttachment[]>([]);
   const [activeTab, setActiveTab] = useState<'activity' | 'history'>('activity');
@@ -94,6 +98,12 @@ export const TicketDetailsPage: React.FC<TicketDetailsPageProps> = ({ ticketId, 
     setShowStatusModal(false);
     setPendingStatus(null);
     setResolutionNotes('');
+  };
+
+  const handleConfirmReopen = () => {
+    reopenTicket(ticket.id, reopenReason.trim() || 'Ticket reopened for further action');
+    setShowReopenModal(false);
+    setReopenReason('');
   };
 
   const handleSendComment = (e: React.FormEvent) => {
@@ -175,6 +185,16 @@ export const TicketDetailsPage: React.FC<TicketDetailsPageProps> = ({ ticketId, 
               className="px-3 py-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/30 dark:hover:text-red-400 rounded-lg transition-colors"
             >
               Close Request
+            </button>
+          )}
+
+          {(ticket.status === 'Closed' || ticket.status === 'Resolved') && (
+            <button
+              onClick={() => setShowReopenModal(true)}
+              className="px-3 py-1.5 text-xs font-semibold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 dark:hover:bg-amber-900/40 rounded-lg transition-colors border border-amber-200 dark:border-amber-800 flex items-center gap-1.5 cursor-pointer"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span>Reopen Ticket</span>
             </button>
           )}
         </div>
@@ -522,14 +542,22 @@ export const TicketDetailsPage: React.FC<TicketDetailsPageProps> = ({ ticketId, 
                   <option value="Assigned">Assigned</option>
                   <option value="In Progress">In Progress</option>
                   <option value="Waiting for Employee">Waiting for Employee</option>
+                  <option value="Waiting for Vendor">Waiting for Vendor</option>
+                  <option value="On Hold">On Hold</option>
                   <option value="Resolved">Resolved</option>
                   <option value="Closed">Closed</option>
+                  <option value="Reopened">Reopened</option>
                 </select>
               ) : (
                 <div className={`inline-flex px-3 py-1 rounded-md text-xs font-bold capitalize ${
                   ticket.status === 'Resolved' ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300' :
                   ticket.status === 'In Progress' ? 'bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300' :
                   ticket.status === 'Waiting for Employee' ? 'bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-300' :
+                  ticket.status === 'Waiting for Vendor' ? 'bg-purple-50 text-purple-700 dark:bg-purple-950 dark:text-purple-300' :
+                  ticket.status === 'On Hold' ? 'bg-orange-50 text-orange-700 dark:bg-orange-950 dark:text-orange-300' :
+                  ticket.status === 'Reopened' ? 'bg-rose-50 text-rose-700 dark:bg-rose-950 dark:text-rose-300' :
+                  ticket.status === 'New' ? 'bg-sky-50 text-sky-700 dark:bg-sky-950 dark:text-sky-300' :
+                  ticket.status === 'Assigned' ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300' :
                   'bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-200'
                 }`}>
                   {ticket.status}
@@ -663,6 +691,51 @@ export const TicketDetailsPage: React.FC<TicketDetailsPageProps> = ({ ticketId, 
                 className="px-4 py-1.5 text-xs font-semibold text-white bg-[#FF6B00] hover:bg-[#e05e00] rounded-lg transition-colors"
               >
                 Confirm {pendingStatus}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Reopen Ticket Modal */}
+      {showReopenModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-150">
+          <div className="w-full max-w-md bg-white dark:bg-[#1E262B] rounded-xl shadow-2xl border border-slate-200 dark:border-slate-800 p-6 space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                <RotateCcw className="w-4 h-4 text-[#FF6B00]" />
+                <span>Reopen Support Ticket</span>
+              </h3>
+              <button onClick={() => setShowReopenModal(false)} className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Provide a reason or details on why this request needs to be reopened. The assigned team will be notified immediately and the status transitioned to Reopened.
+            </p>
+
+            <textarea
+              rows={3}
+              value={reopenReason}
+              onChange={e => setReopenReason(e.target.value)}
+              placeholder="e.g. Issue recurred after workstation restart, or additional contract clauses need review..."
+              className="w-full p-2.5 text-xs bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-hidden focus:ring-1 focus:ring-[#FF6B00]"
+            />
+
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                onClick={() => setShowReopenModal(false)}
+                className="px-3 py-1.5 text-xs text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleConfirmReopen}
+                className="px-4 py-1.5 text-xs font-semibold text-white bg-[#FF6B00] hover:bg-[#e05e00] rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>Confirm Reopen</span>
               </button>
             </div>
           </div>

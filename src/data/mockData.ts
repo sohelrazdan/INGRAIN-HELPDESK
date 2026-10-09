@@ -19,13 +19,17 @@ export const INITIAL_DEPARTMENTS: DepartmentSummary[] = [
     slaTargetHours: 8,
     description: 'Hardware, workstation IT assets, software licenses, VPN, network connectivity, and email access.',
     categories: [
-      'Laptop Issue',
-      'Software Installation',
-      'Email Problem',
-      'Network Issue',
-      'VPN Access',
-      'Hardware Request',
-      'System Access'
+      'Laptop / Workstation Issue',
+      'Software Installation & Licensing',
+      'Email & Google Workspace',
+      'Network & Wi-Fi Connectivity',
+      'VPN & Remote Access',
+      'System Access / Password Reset',
+      'Hardware & Peripherals Request',
+      'Printer & Plotter Support',
+      'Security Incident / Phishing Alert',
+      'Cloud & Server Infrastructure',
+      'Other IT Issue'
     ]
   },
   {
@@ -35,11 +39,16 @@ export const INITIAL_DEPARTMENTS: DepartmentSummary[] = [
     slaTargetHours: 12,
     description: 'Studio facilities, drafting stationery, office maintenance, site travel logistics, and plotter assets.',
     categories: [
-      'Stationery',
-      'Office Maintenance',
-      'Travel Request',
-      'Asset Request',
-      'Facility Issue'
+      'Access Card & Biometrics',
+      'Drafting Stationery & Supplies',
+      'Office Maintenance & Electrical',
+      'Desk / Studio Relocation',
+      'Courier & Dispatch Logistics',
+      'Travel & Cab Booking',
+      'Conference & Meeting Room Booking',
+      'Facility & Housekeeping',
+      'Asset Request & Plotter Media',
+      'Other Admin Issue'
     ]
   },
   {
@@ -49,11 +58,15 @@ export const INITIAL_DEPARTMENTS: DepartmentSummary[] = [
     slaTargetHours: 24,
     description: 'Leave management, payroll queries, employment verification, insurance, attendance, and HR policies.',
     categories: [
-      'Leave Request',
-      'Salary Query',
-      'Employment Documents',
-      'Attendance Issue',
-      'Policy Clarification'
+      'Leave & Attendance Regularization',
+      'Payroll & Salary Slip Query',
+      'Reimbursement & Medical Insurance',
+      'Onboarding & Offboarding Documents',
+      'Employee Grievance & Policy Clarification',
+      'Performance Appraisal & Increment',
+      'Experience & Employment Verification',
+      'Statutory Compliance (PF / ESIC)',
+      'Other HR Issue'
     ]
   },
   {
@@ -63,10 +76,71 @@ export const INITIAL_DEPARTMENTS: DepartmentSummary[] = [
     slaTargetHours: 36,
     description: 'Site expense claims, per diem, consultant vendor billing, invoice queries, and disbursements.',
     categories: [
-      'Invoice Query',
-      'Payment Status',
-      'Expense Claim',
-      'Vendor Request'
+      'Vendor & Consultant Invoicing',
+      'Client Project Billing Query',
+      'Site Expense Claims & Reimbursements',
+      'TDS / GST / Tax Queries',
+      'Bank Guarantee & Payment Follow-up',
+      'Audit Support & Reconciliation',
+      'Commercial Budget Allocation',
+      'Petty Cash Disbursement',
+      'Other Finance Issue'
+    ]
+  },
+  {
+    name: 'Contracts',
+    icon: 'FileText',
+    leadAgent: 'Accounts & Legal Team',
+    slaTargetHours: 24,
+    description: 'Client proposals, project agreement terms, fee milestone delays, document revisions, and commercial contract approvals.',
+    categories: [
+      'Proposal Failed to Send',
+      'Proposal Submission Delay',
+      'Client Profile Delay / Information Pending',
+      'Client Profile Update Required',
+      'Client Information Missing',
+      'Proposal Revision Required',
+      'Contract / Agreement Delay',
+      'Contract Review Required',
+      'Contract Document Issue',
+      'Client Follow-up Pending',
+      'Approval / Commercial Confirmation Pending',
+      'Client Onboarding Agreement',
+      'Non-Disclosure Agreement (NDA)',
+      'Master Services Agreement (MSA)',
+      'Statement of Work (SOW) Review',
+      'Vendor Contract Review',
+      'Contract Renewal & Extension',
+      'Stamp Duty / Franking Request',
+      'SLA / Compliance Validation',
+      'Amendment Request',
+      'Termination Notice',
+      'Dispute Resolution',
+      'Other Contracts Query'
+    ]
+  },
+  {
+    name: 'Travel Desk',
+    icon: 'Plane',
+    leadAgent: 'Pooja Sharma',
+    slaTargetHours: 12,
+    description: 'Domestic & international flight tickets, hotel reservations, train/cab bookings, site visit travel, forex, visa, and per diem settlements.',
+    categories: [
+      'Domestic Flight Booking',
+      'International Flight Booking',
+      'Hotel & Accommodation Request',
+      'Train / Rail Reservation',
+      'Airport Cab & Local Logistics',
+      'Site Visit Travel Request',
+      'Travel Advance & Per Diem',
+      'Flight Reschedule / Cancellation',
+      'Hotel Modification / Cancellation',
+      'Visa Assistance & Travel Insurance',
+      'Passport / Travel Documentation',
+      'Travel Expense Claim & Settlement',
+      'Emergency Travel Support',
+      'Corporate Travel Card / Forex',
+      'Other Travel Desk Query'
     ]
   }
 ];
@@ -74,6 +148,136 @@ export const INITIAL_DEPARTMENTS: DepartmentSummary[] = [
 export const INITIAL_USERS: User[] = INITIAL_DATABASE_USERS;
 
 export const INITIAL_TICKETS: Ticket[] = [
+  {
+    id: 'ING-2026-00044',
+    employeeId: 'usr_emp_01',
+    employeeName: 'Ananya Rao',
+    employeeEmail: 'ananya.rao@ingrainarchitects.com',
+    employeeCode: 'ING-EMP-104',
+    department: 'Travel Desk',
+    category: 'Domestic Flight Booking',
+    priority: 'High',
+    status: 'In Progress',
+    subject: 'Mumbai to Bengaluru Return Flight & Hotel - Whitefield Masterplan Client Inspection',
+    description: 'Need round-trip flights BOM-BLR for the senior design team (Ananya Rao & Sameer Joshi) for client presentation and site inspection on 12th-14th October 2026, plus hotel booking near Whitefield.',
+    assignedTo: {
+      id: 'usr_trv_pooja',
+      name: 'Pooja Sharma',
+      email: 'pooja.s@ingrain.co',
+      department: 'Travel Desk'
+    },
+    createdAt: '2026-09-30T10:15:00.000Z',
+    updatedAt: '2026-09-30T11:20:00.000Z',
+    attachments: [
+      {
+        id: 'att_trv_01',
+        name: 'Whitefield_Site_Inspection_Travel_Approval.pdf',
+        size: '1.2 MB',
+        type: 'application/pdf',
+        uploadedAt: '2026-09-30T10:15:00.000Z'
+      }
+    ],
+    comments: [
+      {
+        id: 'cm_trv_01',
+        ticketId: 'ING-2026-00044',
+        authorId: 'usr_trv_pooja',
+        authorName: 'Pooja Sharma',
+        authorRole: 'agent',
+        authorDepartment: 'Travel Desk',
+        isInternalNote: false,
+        content: 'Hi Ananya, I have shortlisted Indigo 6E-512 departing BOM 07:15 AM on 12th Oct, and return flight 6E-678 departing BLR 08:30 PM on 14th Oct. Hotel options sent for principal approval.',
+        createdAt: '2026-09-30T11:20:00.000Z'
+      }
+    ],
+    auditLog: [
+      {
+        id: 'aud_trv_01',
+        timestamp: '2026-09-30T10:15:00.000Z',
+        actorName: 'Ananya Rao',
+        actorRole: 'Employee',
+        action: 'Ticket Created',
+        details: 'Ticket ING-2026-00044 raised under Travel Desk (Domestic Flight Booking)'
+      },
+      {
+        id: 'aud_trv_02',
+        timestamp: '2026-09-30T10:15:05.000Z',
+        actorName: 'System Engine',
+        actorRole: 'System',
+        action: 'Auto-Assigned',
+        details: 'Routed to Pooja Sharma (Lead Corporate Travel & Logistics Partner)'
+      },
+      {
+        id: 'aud_trv_03',
+        timestamp: '2026-09-30T11:20:00.000Z',
+        actorName: 'Pooja Sharma',
+        actorRole: 'Agent',
+        action: 'Status Changed',
+        details: 'Status updated from Assigned to In Progress'
+      }
+    ]
+  },
+  {
+    id: 'ING-2026-00043',
+    employeeId: 'usr_emp_02',
+    employeeName: 'Sameer Joshi',
+    employeeEmail: 'sameer.joshi@ingrainarchitects.com',
+    employeeCode: 'ING-EMP-182',
+    department: 'Contracts',
+    category: 'Proposal Revision Required',
+    priority: 'High',
+    status: 'In Progress',
+    subject: 'Proposal Revision Required - Commercial Terms & Milestone Schedule for Navi Mumbai Tech Park',
+    description: 'Client legal counsel requested revisions to Milestone Clause 4.2 regarding BIM LOD-400 deliverables and payment schedule before signing the master service agreement.',
+    assignedTo: {
+      id: 'usr_org_contracts',
+      name: 'Contracts & Legal Team',
+      email: 'contracts@ingrainarchitects.com',
+      department: 'Contracts'
+    },
+    createdAt: '2026-09-30T11:00:00.000Z',
+    updatedAt: '2026-09-30T11:45:00.000Z',
+    attachments: [
+      {
+        id: 'att_cnt_01',
+        name: 'Navi_Mumbai_TechPark_Draft_Contract_v2.pdf',
+        size: '2.4 MB',
+        type: 'application/pdf',
+        uploadedAt: '2026-09-30T11:00:00.000Z'
+      }
+    ],
+    comments: [
+      {
+        id: 'cm_cnt_01',
+        ticketId: 'ING-2026-00043',
+        authorId: 'usr_org_contracts',
+        authorName: 'Contracts & Legal Team',
+        authorRole: 'agent',
+        authorDepartment: 'Contracts',
+        isInternalNote: false,
+        content: 'Draft contract revision is currently being reviewed with Mr. Rajesh Verma. We have notified accounts@ingrainarchitects.com and hr@ingrainarchitects.com to synchronize commercial terms.',
+        createdAt: '2026-09-30T11:45:00.000Z'
+      }
+    ],
+    auditLog: [
+      {
+        id: 'aud_cnt_01',
+        timestamp: '2026-09-30T11:00:00.000Z',
+        actorName: 'Sameer Joshi',
+        actorRole: 'Employee',
+        action: 'Ticket Created',
+        details: 'Ticket ING-2026-00043 raised under Contracts (Proposal Revision Required)'
+      },
+      {
+        id: 'aud_cnt_02',
+        timestamp: '2026-09-30T11:00:05.000Z',
+        actorName: 'System Engine',
+        actorRole: 'System',
+        action: 'Auto-Assigned',
+        details: 'Routed to Contracts & Legal Team (contracts@ingrainarchitects.com)'
+      }
+    ]
+  },
   {
     id: 'ING-2026-00042',
     employeeId: 'usr_emp_01',
@@ -891,6 +1095,22 @@ export const INITIAL_RESOURCE_PERMISSIONS: Record<AppRole, ResourcePermissionMat
     { resource: 'System', view: false, create: false, edit: false, delete: false }
   ],
   'Finance Support Agent': [
+    { resource: 'Tickets', view: true, create: true, edit: true, delete: false },
+    { resource: 'Users', view: true, create: false, edit: false, delete: false },
+    { resource: 'Reports', view: true, create: false, edit: false, delete: false },
+    { resource: 'Knowledge Base', view: true, create: true, edit: true, delete: false },
+    { resource: 'Departments', view: true, create: false, edit: false, delete: false },
+    { resource: 'System', view: false, create: false, edit: false, delete: false }
+  ],
+  'Contracts Support Agent': [
+    { resource: 'Tickets', view: true, create: true, edit: true, delete: false },
+    { resource: 'Users', view: true, create: false, edit: false, delete: false },
+    { resource: 'Reports', view: true, create: false, edit: false, delete: false },
+    { resource: 'Knowledge Base', view: true, create: true, edit: true, delete: false },
+    { resource: 'Departments', view: true, create: false, edit: false, delete: false },
+    { resource: 'System', view: false, create: false, edit: false, delete: false }
+  ],
+  'Travel Desk Agent': [
     { resource: 'Tickets', view: true, create: true, edit: true, delete: false },
     { resource: 'Users', view: true, create: false, edit: false, delete: false },
     { resource: 'Reports', view: true, create: false, edit: false, delete: false },

@@ -54,6 +54,12 @@ export const EmailSimulationModal: React.FC<{
             </span>
           </div>
           <div className="flex items-baseline justify-between">
+            <span className="text-slate-500 font-medium">Copy (CC):</span>
+            <span className="font-mono text-[11px] text-slate-600 dark:text-slate-300 text-right">
+              helpdesk@ingrainarchitects.com {associatedTicket?.department ? `· ${associatedTicket.department} Support Team` : ''}
+            </span>
+          </div>
+          <div className="flex items-baseline justify-between">
             <span className="text-slate-500 font-medium">Subject:</span>
             <span className="font-semibold text-slate-900 dark:text-white text-right">
               {activeEmailModal.emailSubject || activeEmailModal.title}

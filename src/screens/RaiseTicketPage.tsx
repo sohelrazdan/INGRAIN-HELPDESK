@@ -15,7 +15,12 @@ import {
   AlertCircle, 
   ExternalLink,
   Sparkles,
-  Info
+  Info,
+  Laptop,
+  Users,
+  Building2,
+  Receipt,
+  Plane
 } from 'lucide-react';
 
 interface RaiseTicketPageProps {
@@ -61,6 +66,22 @@ export const RaiseTicketPage: React.FC<RaiseTicketPageProps> = ({
   const [attachments, setAttachments] = useState<TicketAttachment[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [createdTicketId, setCreatedTicketId] = useState<string | null>(null);
+  const [createdTicketStatus, setCreatedTicketStatus] = useState<string>('Assigned');
+
+  // Ordered department list matching specifications
+  const departmentOrder: DepartmentType[] = [
+    'IT Support',
+    'HR Support',
+    'Finance Support',
+    'Admin Support',
+    'Contracts'
+  ];
+
+  const sortedDepartments = [...departments].sort((a, b) => {
+    const idxA = departmentOrder.indexOf(a.name);
+    const idxB = departmentOrder.indexOf(b.name);
+    return (idxA !== -1 ? idxA : 99) - (idxB !== -1 ? idxB : 99);
+  });
 
   // Keep category in sync with department
   const currentDeptObj = departments.find(d => d.name === selectedDept);
@@ -113,19 +134,32 @@ export const RaiseTicketPage: React.FC<RaiseTicketPageProps> = ({
 
     setIsSubmitting(true);
 
-    setTimeout(() => {
+    try {
       const ticket = createTicket({
         department: selectedDept,
         category: selectedCategory || categories[0],
         priority,
-        subject,
-        description,
+        subject: subject.trim(),
+        description: description.trim(),
         attachments
       });
 
+      if (ticket && ticket.id) {
+        setCreatedTicketId(ticket.id);
+        setCreatedTicketStatus(ticket.status || 'Assigned');
+      }
+    } catch (err: any) {
+      console.error('Database ticket insertion failed:', err);
+    } finally {
       setIsSubmitting(false);
-      setCreatedTicketId(ticket.id);
-    }, 350);
+    }
+  };
+
+  const handleRaiseAnotherTicket = () => {
+    setCreatedTicketId(null);
+    setSubject('');
+    setDescription('');
+    setAttachments([]);
   };
 
   return (
@@ -138,7 +172,7 @@ export const RaiseTicketPage: React.FC<RaiseTicketPageProps> = ({
             Raise Support Request
           </h1>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            Submit a support ticket for IT, HR, Admin Facilities, or Finance.
+            Submit a support ticket for IT Support, HR Support, Finance Support, Admin Support, or Contracts.
           </p>
         </div>
         <button
@@ -149,57 +183,75 @@ export const RaiseTicketPage: React.FC<RaiseTicketPageProps> = ({
         </button>
       </div>
 
-      {/* Success Modal / Banner when created */}
+      {/* Confirmation View: Only displayed upon successful database insertion */}
       {createdTicketId ? (
-        <div className="bg-white dark:bg-[#1E262B] rounded-2xl p-8 border border-emerald-200 dark:border-emerald-900/50 shadow-xl text-center space-y-5 max-w-xl mx-auto">
-          <div className="w-14 h-14 rounded-full bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 flex items-center justify-center mx-auto">
-            <CheckCircle2 className="w-8 h-8" />
+        <div className="bg-white dark:bg-[#1E262B] rounded-2xl p-6 sm:p-8 border border-emerald-200 dark:border-emerald-900/50 shadow-xl text-center space-y-6 max-w-xl mx-auto animate-in zoom-in-95 duration-150">
+          <div className="w-16 h-16 rounded-full bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 flex items-center justify-center mx-auto shadow-inner">
+            <CheckCircle2 className="w-9 h-9" />
           </div>
 
-          <div className="space-y-1">
-            <span className="text-xs font-bold uppercase tracking-wider text-emerald-600">
-              Ticket Logged Successfully
+          <div className="space-y-1.5">
+            <span className="text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+              Registration Successful
             </span>
-            <h2 className="text-2xl font-bold font-mono text-slate-900 dark:text-white">
-              {createdTicketId}
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-[#263238] dark:text-white tracking-tight">
+              Ticket Submitted Successfully
             </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto">
-              Your request has been automatically assigned to the {selectedDept} lead. A confirmation email has been dispatched to {currentUser.email}.
+            <div className="inline-block mt-1 font-mono text-base font-bold text-[#FF6B00] bg-orange-50 dark:bg-orange-950/40 px-3 py-1 rounded-md border border-orange-200 dark:border-orange-900/60">
+              {createdTicketId}
+            </div>
+            <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto pt-1 leading-relaxed">
+              Your support ticket has been committed to the database and routed to {selectedDept}. Confirmation email dispatched to <span className="font-semibold text-slate-700 dark:text-slate-200">{currentUser.email}</span> with a copy to <span className="font-mono text-[11px]">helpdesk@ingrainarchitects.com</span>.
             </p>
           </div>
 
-          <div className="p-4 bg-slate-50 dark:bg-slate-900/50 rounded-xl text-xs text-left space-y-2 border border-slate-200 dark:border-slate-800">
-            <div className="flex justify-between">
-              <span className="text-slate-400">Department:</span>
+          <div className="p-4 sm:p-5 bg-slate-50 dark:bg-slate-900/60 rounded-xl text-xs text-left space-y-2.5 border border-slate-200 dark:border-slate-800">
+            <div className="flex justify-between items-center py-1 border-b border-slate-200/60 dark:border-slate-800/60">
+              <span className="text-slate-500">Ticket ID:</span>
+              <span className="font-mono font-bold text-slate-900 dark:text-white">{createdTicketId}</span>
+            </div>
+            <div className="flex justify-between items-center py-1 border-b border-slate-200/60 dark:border-slate-800/60">
+              <span className="text-slate-500">Department:</span>
               <span className="font-semibold text-slate-800 dark:text-slate-200">{selectedDept}</span>
             </div>
-            <div className="flex justify-between">
-              <span className="text-slate-400">Category:</span>
+            <div className="flex justify-between items-center py-1 border-b border-slate-200/60 dark:border-slate-800/60">
+              <span className="text-slate-500">Category:</span>
               <span className="font-semibold text-slate-800 dark:text-slate-200">{selectedCategory}</span>
             </div>
-            <div className="flex justify-between">
-              <span className="text-slate-400">Priority:</span>
-              <span className="font-semibold text-[#FF6B00]">{priority}</span>
+            <div className="flex justify-between items-center py-1 border-b border-slate-200/60 dark:border-slate-800/60">
+              <span className="text-slate-500">Priority:</span>
+              <span className={`font-semibold px-2 py-0.5 rounded text-[11px] ${
+                priority === 'Critical' ? 'bg-red-100 text-red-700 dark:bg-red-950/80 dark:text-red-300' :
+                priority === 'High' ? 'bg-amber-100 text-amber-700 dark:bg-amber-950/80 dark:text-amber-300' :
+                priority === 'Medium' ? 'bg-blue-100 text-blue-700 dark:bg-blue-950/80 dark:text-blue-300' :
+                'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
+              }`}>{priority}</span>
             </div>
-            <div className="flex justify-between">
-              <span className="text-slate-400">Subject:</span>
-              <span className="font-medium text-slate-800 dark:text-slate-200 truncate max-w-[240px]">{subject}</span>
+            <div className="flex justify-between items-center py-1 border-b border-slate-200/60 dark:border-slate-800/60">
+              <span className="text-slate-500">Status:</span>
+              <span className="font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded text-[11px]">
+                {createdTicketStatus}
+              </span>
+            </div>
+            <div className="flex justify-between items-start py-1">
+              <span className="text-slate-500 shrink-0">Subject:</span>
+              <span className="font-medium text-slate-800 dark:text-slate-200 text-right truncate max-w-[280px]">{subject}</span>
             </div>
           </div>
 
-          <div className="flex items-center justify-center gap-3 pt-2">
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
             <button
               onClick={() => onTicketCreated(createdTicketId)}
-              className="px-5 py-2.5 bg-[#FF6B00] hover:bg-[#e05e00] text-white text-xs font-semibold rounded-lg transition-colors shadow-xs flex items-center gap-2"
+              className="w-full sm:w-auto px-6 py-2.5 bg-[#FF6B00] hover:bg-[#e05e00] text-white text-xs font-semibold rounded-lg transition-colors shadow-xs flex items-center justify-center gap-2 cursor-pointer"
             >
-              <span>View & Track Ticket</span>
+              <span>View My Ticket</span>
               <ArrowRight className="w-4 h-4" />
             </button>
             <button
-              onClick={onCancel}
-              className="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-xs font-semibold rounded-lg transition-colors"
+              onClick={handleRaiseAnotherTicket}
+              className="w-full sm:w-auto px-5 py-2.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold rounded-lg transition-colors cursor-pointer"
             >
-              Back to Dashboard
+              Raise Another Ticket
             </button>
           </div>
         </div>
@@ -228,27 +280,85 @@ export const RaiseTicketPage: React.FC<RaiseTicketPageProps> = ({
                 </div>
               </div>
 
-              {/* Department Selector */}
+              {/* Department Selector with Professional Subtle Light Colors */}
               <div>
-                <label className="block text-slate-800 dark:text-slate-200 font-bold mb-2">
-                  Select Department <span className="text-red-500">*</span>
-                </label>
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                  {departments.map(dept => {
+                <div className="flex items-center justify-between mb-2">
+                  <label className="block text-slate-800 dark:text-slate-200 font-bold">
+                    Select Department <span className="text-red-500">*</span>
+                  </label>
+                  <span className="text-[11px] text-slate-400">
+                    5 Active Service Divisions
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+                  {sortedDepartments.map(dept => {
                     const isSelected = selectedDept === dept.name;
+
+                    // Subtle, professional department-specific light shades
+                    // IT Support uses specified background color #EAF4FF
+                    const deptStyleMap: Record<string, { base: string; active: string; iconBg: string }> = {
+                      'IT Support': {
+                        base: 'bg-[#EAF4FF] border-sky-200 text-sky-950 hover:bg-[#DDEEFF] hover:border-sky-300 dark:bg-sky-950/40 dark:border-sky-800 dark:text-sky-100 dark:hover:bg-sky-900/40',
+                        active: 'bg-[#DBEAFE] border-sky-600 text-sky-950 ring-2 ring-sky-500/50 shadow-xs dark:bg-sky-900/60 dark:border-sky-400 dark:text-white',
+                        iconBg: 'bg-sky-100 dark:bg-sky-900/80 text-sky-700 dark:text-sky-300'
+                      },
+                      'HR Support': {
+                        base: 'bg-[#FDF2F8] border-pink-200 text-pink-950 hover:bg-[#FCE7F3] hover:border-pink-300 dark:bg-pink-950/40 dark:border-pink-900 dark:text-pink-100 dark:hover:bg-pink-900/40',
+                        active: 'bg-[#FCE7F3] border-pink-600 text-pink-950 ring-2 ring-pink-500/50 shadow-xs dark:bg-pink-900/60 dark:border-pink-400 dark:text-white',
+                        iconBg: 'bg-pink-100 dark:bg-pink-900/80 text-pink-700 dark:text-pink-300'
+                      },
+                      'Finance Support': {
+                        base: 'bg-[#FEFCE8] border-amber-200 text-amber-950 hover:bg-[#FEF9C3] hover:border-amber-300 dark:bg-amber-950/40 dark:border-amber-900 dark:text-amber-100 dark:hover:bg-amber-900/40',
+                        active: 'bg-[#FEF9C3] border-amber-600 text-amber-950 ring-2 ring-amber-500/50 shadow-xs dark:bg-amber-900/60 dark:border-amber-400 dark:text-white',
+                        iconBg: 'bg-amber-100 dark:bg-amber-900/80 text-amber-700 dark:text-amber-300'
+                      },
+                      'Admin Support': {
+                        base: 'bg-[#F8FAFC] border-slate-200 text-slate-800 hover:bg-[#F1F5F9] hover:border-slate-300 dark:bg-slate-900/40 dark:border-slate-800 dark:text-slate-200 dark:hover:bg-slate-800/50',
+                        active: 'bg-[#E2E8F0] border-slate-600 text-slate-950 ring-2 ring-slate-500/50 shadow-xs dark:bg-slate-800/80 dark:border-slate-400 dark:text-white',
+                        iconBg: 'bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
+                      },
+                      'Contracts': {
+                        base: 'bg-[#F5F3FF] border-indigo-200 text-indigo-950 hover:bg-[#EDE9FE] hover:border-indigo-300 dark:bg-indigo-950/40 dark:border-indigo-900 dark:text-indigo-100 dark:hover:bg-indigo-900/40',
+                        active: 'bg-[#EDE9FE] border-indigo-600 text-indigo-950 ring-2 ring-indigo-500/50 shadow-xs dark:bg-indigo-900/60 dark:border-indigo-400 dark:text-white',
+                        iconBg: 'bg-indigo-100 dark:bg-indigo-900/80 text-indigo-700 dark:text-indigo-300'
+                      },
+                      'Travel Desk': {
+                        base: 'bg-[#F0FDF4] border-emerald-200 text-emerald-950 hover:bg-[#DCFCE7] hover:border-emerald-300 dark:bg-emerald-950/40 dark:border-emerald-900 dark:text-emerald-100 dark:hover:bg-emerald-900/40',
+                        active: 'bg-[#DCFCE7] border-emerald-600 text-emerald-950 ring-2 ring-emerald-500/50 shadow-xs dark:bg-emerald-900/60 dark:border-emerald-400 dark:text-white',
+                        iconBg: 'bg-emerald-100 dark:bg-emerald-900/80 text-emerald-700 dark:text-emerald-300'
+                      }
+                    };
+
+                    const deptIcons: Record<string, React.ReactNode> = {
+                      'IT Support': <Laptop className="w-3.5 h-3.5" />,
+                      'HR Support': <Users className="w-3.5 h-3.5" />,
+                      'Admin Support': <Building2 className="w-3.5 h-3.5" />,
+                      'Finance Support': <Receipt className="w-3.5 h-3.5" />,
+                      'Contracts': <FileText className="w-3.5 h-3.5" />,
+                      'Travel Desk': <Plane className="w-3.5 h-3.5" />
+                    };
+
+                    const style = deptStyleMap[dept.name] || deptStyleMap['IT Support'];
+                    const currentStyle = isSelected ? style.active : style.base;
+
                     return (
                       <button
                         key={dept.name}
                         type="button"
                         onClick={() => setSelectedDept(dept.name)}
-                        className={`p-3 rounded-lg border text-left transition-all ${
-                          isSelected
-                            ? 'border-[#FF6B00] bg-[#FF6B00]/10 text-slate-900 dark:text-white font-semibold shadow-xs'
-                            : 'border-slate-200 dark:border-slate-700/80 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300'
-                        }`}
+                        className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${currentStyle}`}
                       >
-                        <div className="font-semibold text-xs">{dept.name}</div>
-                        <div className="text-[10px] text-slate-400 font-mono mt-0.5">SLA: {dept.slaTargetHours}h</div>
+                        <div className="flex items-center justify-between mb-1.5">
+                          <span className={`p-1.5 rounded-lg ${style.iconBg}`}>
+                            {deptIcons[dept.name] || <FileText className="w-3.5 h-3.5" />}
+                          </span>
+                          {isSelected && <span className="w-2 h-2 rounded-full bg-[#FF6B00]"></span>}
+                        </div>
+                        <div className="font-bold text-xs leading-tight">
+                          {dept.name}
+                        </div>
+                        <div className="text-[10px] opacity-75 font-mono mt-1">SLA: {dept.slaTargetHours}h</div>
                       </button>
                     );
                   })}

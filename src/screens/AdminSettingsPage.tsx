@@ -923,6 +923,8 @@ export const AdminSettingsPage: React.FC = () => {
                     <option value="HR Support">HR Support</option>
                     <option value="Admin Support">Admin Support</option>
                     <option value="Finance Support">Finance Support</option>
+                    <option value="Contracts">Contracts</option>
+                    <option value="Travel Desk">Travel Desk</option>
                   </select>
                 </div>
               </div>
@@ -1049,6 +1051,8 @@ export const AdminSettingsPage: React.FC = () => {
                     <option value="HR Support">HR Support</option>
                     <option value="Admin Support">Admin Support</option>
                     <option value="Finance Support">Finance Support</option>
+                    <option value="Contracts">Contracts</option>
+                    <option value="Travel Desk">Travel Desk</option>
                   </select>
                 </div>
               </div>

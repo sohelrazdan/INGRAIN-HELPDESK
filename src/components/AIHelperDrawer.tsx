@@ -98,6 +98,19 @@ export const AIHelperDrawer: React.FC<AIHelperDrawerProps> = ({
             'Ensure your biometric check-ins are synchronized with the attendance log'
           ];
         }
+      } else if (lower.includes('flight') || lower.includes('hotel') || lower.includes('train booking') || lower.includes('cab booking') || lower.includes('travel ticket') || lower.includes('site travel') || lower.includes('visa') || lower.includes('per diem')) {
+        dept = 'Travel Desk';
+        cat = lower.includes('hotel') ? 'Hotel & Accommodation Request' :
+              lower.includes('international') ? 'International Flight Booking' :
+              lower.includes('train') ? 'Train / Rail Reservation' :
+              lower.includes('visa') ? 'Visa Assistance & Travel Insurance' :
+              'Domestic Flight Booking';
+        priority = lower.includes('urgent') ? 'Critical' : 'High';
+        solutions = [
+          'Submit travel requests at least 72 hours in advance for domestic and 14 days for international itineraries',
+          'Ensure project code and director approval email are attached',
+          'Contact Pooja Sharma at travel@ingrainarchitects.com for emergency reschedule'
+        ];
       } else if (lower.includes('travel') || lower.includes('expense') || lower.includes('reimburse') || lower.includes('invoice') || lower.includes('bill')) {
         dept = 'Finance Support';
         cat = 'Expense Claim';
@@ -120,6 +133,19 @@ export const AIHelperDrawer: React.FC<AIHelperDrawerProps> = ({
         solutions = [
           'Admin supplies replenishment orders are processed every Tuesday and Thursday',
           'For urgent facility repairs, notify the Studio floor manager'
+        ];
+      } else if (lower.includes('proposal') || lower.includes('contract') || lower.includes('agreement') || lower.includes('client profile') || lower.includes('commercial')) {
+        dept = 'Contracts';
+        cat = lower.includes('delay') ? 'Proposal Submission Delay' : 
+              lower.includes('profile') ? 'Client Profile Delay / Information Pending' :
+              lower.includes('review') ? 'Contract Review Required' : 
+              lower.includes('approval') ? 'Approval / Commercial Confirmation Pending' :
+              'Proposal Revision Required';
+        priority = 'High';
+        solutions = [
+          'Review proposal terms against the standard Ingrain architect fee schedule',
+          'Check client KYC and GST/PAN profile details in the legal folder',
+          'Notify accounts@ingrainarchitects.com and hr@ingrainarchitects.com for confirmation'
         ];
       }
 

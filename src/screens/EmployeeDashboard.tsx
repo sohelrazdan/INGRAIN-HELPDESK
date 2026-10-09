@@ -13,6 +13,8 @@ import {
   Users, 
   Building2, 
   Receipt, 
+  FileText,
+  Plane,
   Compass, 
   ChevronRight,
   ExternalLink
@@ -40,7 +42,9 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({ onNavigate
     'IT Support': <Laptop className="w-5 h-5 text-blue-500" />,
     'HR Support': <Users className="w-5 h-5 text-emerald-500" />,
     'Admin Support': <Building2 className="w-5 h-5 text-amber-500" />,
-    'Finance Support': <Receipt className="w-5 h-5 text-purple-500" />
+    'Finance Support': <Receipt className="w-5 h-5 text-purple-500" />,
+    'Contracts': <FileText className="w-5 h-5 text-indigo-500" />,
+    'Travel Desk': <Plane className="w-5 h-5 text-emerald-500" />
   };
 
   return (
@@ -234,7 +238,7 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({ onNavigate
           </span>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3">
           {departments.map(dept => (
             <div
               key={dept.name}
@@ -328,6 +332,11 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({ onNavigate
                         ticket.status === 'Resolved' ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300' :
                         ticket.status === 'In Progress' ? 'bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300' :
                         ticket.status === 'Waiting for Employee' ? 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300' :
+                        ticket.status === 'Waiting for Vendor' ? 'bg-purple-50 text-purple-700 dark:bg-purple-950/40 dark:text-purple-300' :
+                        ticket.status === 'On Hold' ? 'bg-orange-50 text-orange-700 dark:bg-orange-950/40 dark:text-orange-300' :
+                        ticket.status === 'Reopened' ? 'bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300' :
+                        ticket.status === 'New' ? 'bg-sky-50 text-sky-700 dark:bg-sky-950/40 dark:text-sky-300' :
+                        ticket.status === 'Assigned' ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/40 dark:text-indigo-300' :
                         'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
                       }`}>
                         {ticket.status}

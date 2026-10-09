@@ -6,6 +6,8 @@ import {
   Users, 
   Building2, 
   Receipt, 
+  FileText,
+  Plane,
   Compass, 
   Clock, 
   AlertCircle, 
@@ -42,7 +44,9 @@ export const DepartmentDashboard: React.FC<DepartmentDashboardProps> = ({
     'IT Support Agent': 'IT Support',
     'HR Support Agent': 'HR Support',
     'Admin Support Agent': 'Admin Support',
-    'Finance Support Agent': 'Finance Support'
+    'Finance Support Agent': 'Finance Support',
+    'Contracts Support Agent': 'Contracts',
+    'Travel Desk Agent': 'Travel Desk'
   };
 
   const forcedDept = currentUser?.role ? agentRoleDeptMap[currentUser.role] : undefined;
@@ -95,7 +99,9 @@ export const DepartmentDashboard: React.FC<DepartmentDashboardProps> = ({
     'IT Support': <Laptop className="w-4 h-4" />,
     'HR Support': <Users className="w-4 h-4" />,
     'Admin Support': <Building2 className="w-4 h-4" />,
-    'Finance Support': <Receipt className="w-4 h-4" />
+    'Finance Support': <Receipt className="w-4 h-4" />,
+    'Contracts': <FileText className="w-4 h-4" />,
+    'Travel Desk': <Plane className="w-4 h-4" />
   };
 
   const currentDeptAgents = users.filter(u => (u.role.includes('Agent') || u.role === 'Super Admin') && (u.department === activeDept || isSuperAdmin));
@@ -368,8 +374,11 @@ export const DepartmentDashboard: React.FC<DepartmentDashboardProps> = ({
                         <option value="Assigned">Assigned</option>
                         <option value="In Progress">In Progress</option>
                         <option value="Waiting for Employee">Waiting for Employee</option>
+                        <option value="Waiting for Vendor">Waiting for Vendor</option>
+                        <option value="On Hold">On Hold</option>
                         <option value="Resolved">Resolved</option>
                         <option value="Closed">Closed</option>
+                        <option value="Reopened">Reopened</option>
                       </select>
                     </td>
 
